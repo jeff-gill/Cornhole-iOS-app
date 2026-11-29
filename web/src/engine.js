@@ -432,7 +432,7 @@ const CPU_STYLES = [
   { id: "steady", name: "Steady" },     // the all-rounder
   { id: "slider", name: "Slider" },     // low throws that slide up into the hole
   { id: "airmail", name: "Air Mailer" }, // high lobs that try to drop straight in
-  { id: "blocker", name: "Blocker" },   // parks bags in front of the hole to block your lane
+  { id: "blocker", name: "Blocker" },   // (now plays like Steady: everyone goes for the hole)
   { id: "pusher", name: "Pusher" },     // loves knocking its own bags in
 ];
 function cpuPlan(pl, bags, style = "steady") {
@@ -440,11 +440,7 @@ function cpuPlan(pl, bags, style = "steady") {
   const back = style === "slider" ? 2.6 : style === "airmail" ? 0.35 : 1.7; // how far short of the hole it lands
   const landing = { x: HOLE.x - dir.x * back, y: HOLE.y - dir.y * back }, end = { x: HOLE.x + dir.x * 0.1, y: HOLE.y + dir.y * 0.1 };
   const mine = bags.filter(b => onSurface(b) && b.owner === pl), theirs = bags.filter(b => onSurface(b) && b.owner !== pl);
-  // a blocker parks a bag about 2 ft in front of the hole when it has none there yet (more often once you've scored)
-  if (style === "blocker" && !mine.some(b => dist(b, HOLE) < 2.6 && b.y < HOLE.y) && Math.random() < (theirs.length ? 0.55 : 0.3)) {
-    const at = { x: HOLE.x - dir.x * 2.1, y: HOLE.y - dir.y * 2.1 };
-    return { landing: { x: at.x - dir.x * 0.9, y: at.y - dir.y * 0.9 }, end: at, label: "Block" };
-  }
+  // (every style aims for the hole: no more parking bags short in front of it)
   const blocker = bags.filter(onSurface).find(b => segDist(b, landing, HOLE) < 0.42);
   if (!blocker) return { landing, end, label: style === "airmail" ? "Drop it in" : "Slide it in" };
   if (blocker.owner === pl && dist(blocker, HOLE) < (style === "pusher" ? 2.6 : 1.6) && dist(blocker, landing) > 0.5) return { landing, end: { ...HOLE }, label: "Push it in" };

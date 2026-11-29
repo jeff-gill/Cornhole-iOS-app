@@ -190,6 +190,7 @@ function setBoardDesign(id, colors) {
   tex.repeat.set(0.5, 0.25); tex.offset.set(0.5, 0);
   if (boardTopMat.map) boardTopMat.map.dispose();
   boardTopMat.map = tex; boardTopMat.needsUpdate = true;
+  if (typeof toonState !== "undefined" && toonState && toonState.cache.has(boardTopMat)) toonSync(toonState.cache.get(boardTopMat), boardTopMat); // (the cartoon copy gets the new paint at once)
   if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(boardAccent(cols.p)); } // the sides: main colour, with a primary pinstripe
   else if (d.paint === "icon") { frameMat.color.set("#c99a5c"); stripeMat.color.set("#d40d0d"); } // (natural wood sides, red pinstripe)
   else { frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b); }
@@ -341,24 +342,41 @@ const guides = new THREE.Group(); scene.add(guides);
 const lift = 0.012;
 const surfaceAt = p => surf(p) + lift;
 function flatOnBoard(obj, p) { obj.position.copy(W(p.x, p.y, surfaceAt(p))); obj.rotation.set(-Math.PI / 2 + (onBoard(p) ? SLOPE : 0), 0, 0); }
+// The aiming targets: neon green (finish) and neon yellow (landing), colours no board can be painted in, each with a
+// dark ring and a thin white halo so they show on any board, light or dark.
+const NEON_G = 0x13b822, NEON_Y = 0xd8c400; // (picked to come out vivid after the colour grading: brighter values wash out)
+const markerRing = (inner, outer, color) => {
+  const halo = new THREE.Mesh(new THREE.RingGeometry(inner - 0.045, outer + 0.045, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+  const dark = new THREE.Mesh(new THREE.RingGeometry(inner - 0.025, outer + 0.025, 48), new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.85, depthWrite: false }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 48), new THREE.MeshBasicMaterial({ color }));
+  dark.position.z = 0.001; ring.position.z = 0.002;
+  return [halo, dark, ring];
+};
 const finishMarker = new THREE.Group();
 {
-  const outline = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.26, 48), new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.45, depthWrite: false }));
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.24, 48), new THREE.MeshBasicMaterial({ color: 0x3ee07a }));
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), new THREE.MeshBasicMaterial({ color: 0x3ee07a }));
-  ring.position.z = 0.002; dot.position.z = 0.002; finishMarker.add(outline, ring, dot);
+  finishMarker.add(...markerRing(0.17, 0.24, NEON_G));
+  const dotHalo = new THREE.Mesh(new THREE.CircleGeometry(0.1, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+  const dotDark = new THREE.Mesh(new THREE.CircleGeometry(0.08, 24), new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.85, depthWrite: false }));
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), new THREE.MeshBasicMaterial({ color: NEON_G }));
+  dotDark.position.z = 0.001; dot.position.z = 0.002; finishMarker.add(dotHalo, dotDark, dot);
 }
 const landingMarker = new THREE.Group();
 {
-  const outline = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.31, 48), new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.45, depthWrite: false }));
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.29, 48), new THREE.MeshBasicMaterial({ color: 0xffc93a }));
-  ring.position.z = 0.002; landingMarker.add(outline, ring);
+  landingMarker.add(...markerRing(0.22, 0.29, NEON_Y));
   for (let k = 0; k < 4; k++) {
-    const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.035), new THREE.MeshBasicMaterial({ color: 0xffc93a }));
-    const a = k * Math.PI / 2; tick.position.set(Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0.002); tick.rotation.z = a; landingMarker.add(tick);
+    const a = k * Math.PI / 2;
+    for (const [w, h, col, z, op] of [[0.17, 0.08, 0xffffff, 0, 0.85], [0.15, 0.06, 0x0a1426, 0.001, 0.85], [0.12, 0.035, NEON_Y, 0.002, 1]]) {
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, transparent: op < 1, opacity: op, depthWrite: false }));
+      t.position.set(Math.cos(a) * 0.38, Math.sin(a) * 0.38, z); t.rotation.z = a; landingMarker.add(t);
+    }
   }
 }
-for (const m of [finishMarker, landingMarker]) m.traverse(o => { if (o.isMesh) o.renderOrder = 5; });
+// draw order: white halo, then the dark ring, then the neon on top (all in the see-through pass, so the order holds)
+for (const m of [finishMarker, landingMarker]) m.traverse(o => {
+  if (!o.isMesh) return;
+  const c = o.material.color.getHex();
+  o.renderOrder = c === 0xffffff ? 5 : c === 0x0a1426 ? 6 : 7; o.material.transparent = true;
+});
 scene.add(finishMarker, landingMarker);
 const dotTex = canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
 let zoneMesh = null, zoneLine = null, slideLine = null, pushLine = null, ghostA = null, ghostB = null, arcLine = null;
