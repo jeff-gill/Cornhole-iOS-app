@@ -2577,7 +2577,7 @@ function cpuTurn() {
     S.landD = Math.max(0, to.D + rand(-0.8, 0.8)); S.landPhi = rand(-0.25, 0.25);
   }
   S.saved[S.player] = [to.end, to.D, to.phi, false]; // (where its markers start next time)
-  cpuMarkers();
+  refreshPlan(); // (its full preview from the start, as yours shows: markers, gold zone, flight and slide)
   S.cpuAim = { from: { end: { ...S.end }, D: S.landD, phi: S.landPhi, landing: S.landing && { ...S.landing } }, to, t0: S.cpuT, dur: S.cpuPace.aim, last: -1 };
   ui();
 }
@@ -2596,18 +2596,10 @@ function cpuAimStep() {
   A.last = S.cpuT;
   const ease = t => t * t * (3 - 2 * t), ke = ease(clamp(k / 0.45, 0, 1)), kr = ease(clamp((k - 0.3) / 0.7, 0, 1));
   if (k >= 1 || !A.from.landing || !A.to.landing) { S.end = { ...A.to.end }; S.landD = A.to.D; S.landPhi = A.to.phi; S.cpuAim = null; refreshPlan(); return; }
-  // the markers glide from where they started to its plan (positions only, so each step costs next to nothing)
-  const ld = { x: lerp(A.from.landing.x, A.to.landing.x, kr) - lerp(A.from.end.x, A.to.end.x, kr), y: lerp(A.from.landing.y, A.to.landing.y, kr) - lerp(A.from.end.y, A.to.end.y, kr) };
+  // it drags its markers from where they started to its plan, and the preview follows each step, the same as when you drag
   S.end = { x: lerp(A.from.end.x, A.to.end.x, ke), y: lerp(A.from.end.y, A.to.end.y, ke) };
-  S.landing = { x: S.end.x + ld.x, y: S.end.y + ld.y };
-  S.planVersion++;
-}
-// Just the two markers, no flight or slide preview (that full preview costs a few milliseconds each time).
-function cpuMarkers() {
-  setGear(S.player);
-  S.plan = S.end ? planThrow(S.player, S.end, S.landD ?? DEFAULT_SLIDE, S.landPhi || 0) : null;
-  S.landing = S.plan ? S.plan.landing : null; S.prev = null; S.ideal = null; S.push = null;
-  S.planVersion++;
+  S.landD = lerp(A.from.D, A.to.D, kr); S.landPhi = lerp(A.from.phi, A.to.phi, kr);
+  refreshPlan();
 }
 
 // ───────────────────────── Sound: effects and venue ambience (Web Audio, starts after the first tap)
@@ -3580,7 +3572,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795992629`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795993198`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5094,7 +5086,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795992629`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795993198`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5105,7 +5097,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795992629`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795993198`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -6544,9 +6536,9 @@ function solidLine(points, color, radius, opacity = 0.95, taper = 1) {
   const m = new THREE.Mesh(geo, guideMat(color, opacity));
   m.renderOrder = 6; m.frustumCulled = false; return m;
 }
-let shownPlan = -1, shownPhase = "";
+let shownPlan = -1, shownPhase = "", shownMode = "";
 function rebuildGuides() {
-  shownPlan = S.planVersion; shownPhase = S.phase;
+  shownPlan = S.planVersion; shownPhase = S.phase; shownMode = camMode();
   for (const o of [zoneMesh, zoneLine, slideLine, pushLine, arcLine]) disposeGuide(o);
   zoneMesh = zoneLine = slideLine = pushLine = arcLine = null;
   const visible = S.plan && ["aiming", "throw", "cpu", "remote"].includes(S.phase);
@@ -6556,7 +6548,9 @@ function rebuildGuides() {
   flatOnBoard(finishMarker, S.end); flatOnBoard(landingMarker, S.landing);
   setGear(S.player);
   const z = S.plan.z, E = S.end;
-  if (canEdit() && z.Dmax - z.Dmin > 0.02) {
+  // the gold zone shows while a spot is being picked: yours, the computer's and a live opponent's alike (not in the wind-up)
+  const picking = canEdit() || ((S.phase === "cpu" || S.phase === "remote") && shownMode === "aim");
+  if (picking && z.Dmax - z.Dmin > 0.02) {
     const N = 18, pos = [], idx = [], outline = [];
     for (let i = 0; i <= N; i++) {
       const D = z.Dmin + (z.Dmax - z.Dmin) * i / N, a = maxPhi(D);
@@ -7399,7 +7393,7 @@ function renderProfile() {
       <button class="btn ghost" id="setHelp" style="width:100%;margin-top:12px;font-size:17px;padding:12px">❓ How to Play &amp; Rules</button>
       <button class="btn ghost" id="setTour" style="width:100%;margin-top:8px;font-size:17px;padding:12px">🧭 Clubhouse tour</button>
       <div class="row" style="justify-content:center;gap:4px 18px;flex-wrap:wrap;margin-top:12px;font-size:14px"><button class="linkbtn" id="setPrivacy">Privacy Policy</button><button class="linkbtn" id="setTerms">Terms of Service</button></div>
-      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 25</div>
+      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 26</div>
       <button class="linkbtn" id="setReset" style="display:block;margin:14px auto 0;font-size:13px;color:#ff8a7a">Start over (erase my progress)</button>
       ${window.__debugBuild || !nativeBridge ? `<button class="btn ghost" id="setTestWins" style="margin-top:10px">🧪 Test: +5 wins</button><button class="btn ghost" id="setTestNew" style="margin-top:8px">🧪 Test: unlock 3 new items</button>` : ""}`;
     if ($("setTestNew")) $("setTestNew").onclick = () => { // (Xcode builds and the browser preview only: try out the NEW! badges)
@@ -9671,7 +9665,7 @@ function step(now) {
     if (ev.length) renderScore();
     if (S.world.settled) { S.settleT += dt; if (S.settleT > 1.3 && flightSettled()) endTurn(); }
   }
-  if (S.planVersion !== shownPlan || S.phase !== shownPhase) rebuildGuides();
+  if (S.planVersion !== shownPlan || S.phase !== shownPhase || camMode() !== shownMode) rebuildGuides();
   if (finishMarker.visible) finishMarker.scale.setScalar(markerScale() * (1 + 0.08 * Math.sin(S.time * 4)));
   landingMarker.scale.setScalar(markerScale());
   bbTick(dt);

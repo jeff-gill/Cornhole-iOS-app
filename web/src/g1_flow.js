@@ -897,7 +897,7 @@ function cpuTurn() {
     S.landD = Math.max(0, to.D + rand(-0.8, 0.8)); S.landPhi = rand(-0.25, 0.25);
   }
   S.saved[S.player] = [to.end, to.D, to.phi, false]; // (where its markers start next time)
-  cpuMarkers();
+  refreshPlan(); // (its full preview from the start, as yours shows: markers, gold zone, flight and slide)
   S.cpuAim = { from: { end: { ...S.end }, D: S.landD, phi: S.landPhi, landing: S.landing && { ...S.landing } }, to, t0: S.cpuT, dur: S.cpuPace.aim, last: -1 };
   ui();
 }
@@ -916,16 +916,8 @@ function cpuAimStep() {
   A.last = S.cpuT;
   const ease = t => t * t * (3 - 2 * t), ke = ease(clamp(k / 0.45, 0, 1)), kr = ease(clamp((k - 0.3) / 0.7, 0, 1));
   if (k >= 1 || !A.from.landing || !A.to.landing) { S.end = { ...A.to.end }; S.landD = A.to.D; S.landPhi = A.to.phi; S.cpuAim = null; refreshPlan(); return; }
-  // the markers glide from where they started to its plan (positions only, so each step costs next to nothing)
-  const ld = { x: lerp(A.from.landing.x, A.to.landing.x, kr) - lerp(A.from.end.x, A.to.end.x, kr), y: lerp(A.from.landing.y, A.to.landing.y, kr) - lerp(A.from.end.y, A.to.end.y, kr) };
+  // it drags its markers from where they started to its plan, and the preview follows each step, the same as when you drag
   S.end = { x: lerp(A.from.end.x, A.to.end.x, ke), y: lerp(A.from.end.y, A.to.end.y, ke) };
-  S.landing = { x: S.end.x + ld.x, y: S.end.y + ld.y };
-  S.planVersion++;
-}
-// Just the two markers, no flight or slide preview (that full preview costs a few milliseconds each time).
-function cpuMarkers() {
-  setGear(S.player);
-  S.plan = S.end ? planThrow(S.player, S.end, S.landD ?? DEFAULT_SLIDE, S.landPhi || 0) : null;
-  S.landing = S.plan ? S.plan.landing : null; S.prev = null; S.ideal = null; S.push = null;
-  S.planVersion++;
+  S.landD = lerp(A.from.D, A.to.D, kr); S.landPhi = lerp(A.from.phi, A.to.phi, kr);
+  refreshPlan();
 }

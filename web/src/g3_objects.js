@@ -472,9 +472,9 @@ function solidLine(points, color, radius, opacity = 0.95, taper = 1) {
   const m = new THREE.Mesh(geo, guideMat(color, opacity));
   m.renderOrder = 6; m.frustumCulled = false; return m;
 }
-let shownPlan = -1, shownPhase = "";
+let shownPlan = -1, shownPhase = "", shownMode = "";
 function rebuildGuides() {
-  shownPlan = S.planVersion; shownPhase = S.phase;
+  shownPlan = S.planVersion; shownPhase = S.phase; shownMode = camMode();
   for (const o of [zoneMesh, zoneLine, slideLine, pushLine, arcLine]) disposeGuide(o);
   zoneMesh = zoneLine = slideLine = pushLine = arcLine = null;
   const visible = S.plan && ["aiming", "throw", "cpu", "remote"].includes(S.phase);
@@ -484,7 +484,9 @@ function rebuildGuides() {
   flatOnBoard(finishMarker, S.end); flatOnBoard(landingMarker, S.landing);
   setGear(S.player);
   const z = S.plan.z, E = S.end;
-  if (canEdit() && z.Dmax - z.Dmin > 0.02) {
+  // the gold zone shows while a spot is being picked: yours, the computer's and a live opponent's alike (not in the wind-up)
+  const picking = canEdit() || ((S.phase === "cpu" || S.phase === "remote") && shownMode === "aim");
+  if (picking && z.Dmax - z.Dmin > 0.02) {
     const N = 18, pos = [], idx = [], outline = [];
     for (let i = 0; i <= N; i++) {
       const D = z.Dmin + (z.Dmax - z.Dmin) * i / N, a = maxPhi(D);

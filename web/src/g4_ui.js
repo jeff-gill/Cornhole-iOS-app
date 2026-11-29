@@ -1064,7 +1064,7 @@ function step(now) {
     if (ev.length) renderScore();
     if (S.world.settled) { S.settleT += dt; if (S.settleT > 1.3 && flightSettled()) endTurn(); }
   }
-  if (S.planVersion !== shownPlan || S.phase !== shownPhase) rebuildGuides();
+  if (S.planVersion !== shownPlan || S.phase !== shownPhase || camMode() !== shownMode) rebuildGuides();
   if (finishMarker.visible) finishMarker.scale.setScalar(markerScale() * (1 + 0.08 * Math.sin(S.time * 4)));
   landingMarker.scale.setScalar(markerScale());
   bbTick(dt);
