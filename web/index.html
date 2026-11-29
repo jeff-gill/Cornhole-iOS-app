@@ -545,7 +545,20 @@ h2 { margin: 0; font-family: var(--font-display); font-size: 32px; text-align: c
 .tabs button .nbadge { top: -6px; right: -4px; min-width: 18px; height: 18px; font-size: 10px; line-height: 14px; padding: 0 4px; }
 .item { position: relative; }
 .item .nbadge.item-badge { top: -8px; right: 8px; height: 22px; line-height: 18px; font-size: 11px; }
-.tabs.ptabs { grid-template-columns: repeat(3, 1fr); }
+.tabs.ptabs { grid-template-columns: repeat(4, 1fr); } .tabs.ptabs button { font-size: 13px; padding-left: 2px; padding-right: 2px; }
+/* Colours: your primary (bags) and secondary (painted boards) */
+.colprev { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.12); border-radius: 16px; padding: 10px 12px; margin-bottom: 4px; }
+.colprev canvas { flex: none; } .colprev .cpbag { width: 58px; height: 58px; border-radius: 12px; box-shadow: 0 4px 0 rgba(0,0,0,.3); } .colprev .cpboard { width: 46px; height: 92px; border-radius: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.colprev b { font-family: var(--font-display); font-weight: 400; font-size: 19px; display: block; } .colprev small { color: var(--ink-dim); font-size: 12px; font-weight: 700; }
+.collbl { margin: 12px 0 6px; font-size: 12px; letter-spacing: .1em; color: var(--ink-dim); display: flex; justify-content: space-between; } .collbl i { font-style: normal; color: var(--gold); letter-spacing: 0; }
+.colgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px 0; justify-items: center; }
+.colchip { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.35); position: relative; padding: 0; }
+.colchip.on { outline: 3px solid var(--gold); outline-offset: 2px; } .colchip.on::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; text-shadow: 0 1px 2px #000; }
+.colchip:disabled { opacity: .2; border-color: #556; }
+.colnote { margin-top: 12px; font-size: 12px; color: var(--ink-dim); font-weight: 700; line-height: 1.35; }
+.mycols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0,0,0,.25); padding: 4px; border-radius: 14px; margin-bottom: 10px; }
+.mycols button { border: 0; background: none; padding: 8px; border-radius: 10px; font-family: var(--font-display); font-size: 15px; color: var(--ink-dim); }
+.mycols button.on { background: #fff; color: var(--deck); }
 .tabs.htabs { grid-template-columns: repeat(3, 1fr); } .tabs.htabs button { font-size: 13px; padding-left: 2px; padding-right: 2px; }
 #useGcPhoto { width: 100%; margin-bottom: 10px; }
 .handlebox { display: grid; gap: 8px; }
@@ -1079,8 +1092,9 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 <div class="overlay" id="bbReveal" hidden><div class="canstage"><div class="canrays" id="bbRays"></div><div class="cantitle" id="bbRevTitle"></div><div class="prize" id="bbRevPrize"></div><div class="bbrevfoot" id="bbRevFoot"></div></div></div>
 <div class="overlay" id="livesSheet" hidden><div class="sheet center" id="livesBody"></div></div>
 <div class="overlay page" id="avatarSheet" hidden><div class="sheet">
-  <div class="tabs ptabs"><button data-ptab="settings" class="on">SETTINGS</button><button data-ptab="avatar">AVATAR</button><button data-ptab="profile">PROFILE</button></div>
+  <div class="tabs ptabs"><button data-ptab="settings" class="on">SETTINGS</button><button data-ptab="avatar">AVATAR</button><button data-ptab="colours">COLORS</button><button data-ptab="profile">PROFILE</button></div>
   <div id="ptabAvatar" hidden><h2>Choose your avatar</h2><button class="btn ghost" id="useGcPhoto" hidden>Use my Game Center picture</button><div class="avgrid" id="avatarGrid"></div></div>
+  <div id="ptabColours" hidden></div>
   <div id="ptabProfile" hidden></div>
   <div id="ptabSettings"></div>
   <button class="btn" id="avatarClose">DONE</button>
@@ -1797,31 +1811,58 @@ const RIVAL_BAGS = [
 const SURF_NAMES = { "-2": "Sticky", "-1": "Grippy", "0": "Normal", "1": "Fast", "2": "Slick" }, BOUNCE_NAMES = { "-1": "Soft", "0": "Normal", "1": "Lively" };
 const BASE_R = 0.75;
 function applyBoardTraits(d) { T.mu = venue().mu * (1 - 0.09 * (d.surf || 0)); T.rBase = BASE_R + 0.06 * (d.bounce || 0); }
+// Boards: most are painted in their owner's two colours (see PALETTE: secondary is the main colour, primary the
+// accents). "fixed" boards always look the same for everyone. In the shop, painted boards show random colours (or
+// yours, with the "My colours" switch).
 const BOARDS = [
-  { id: "classic", surf: 0, bounce: 0, name: "Classic Navy", price: 0, paint: "band", a: "#1f3a6e", b: "#ffc93a" },
-  { id: "redband", surf: 1, bounce: 0, name: "Red Band", price: 80, paint: "band", a: "#c8102e", b: "#ffffff" },
-  { id: "lake", surf: -1, bounce: 1, name: "Lake Blue", price: 180, paint: "fade", a: "#2f86ff", b: "#0fb5a5" },
+  { id: "classic", fixed: true, surf: 0, bounce: 0, name: "Backyard Classic", price: 0, paint: "icon", a: "#d40d0d", b: "#f2e6cc" },
+  { id: "redband", surf: 1, bounce: 0, name: "Band", price: 80, paint: "band", a: "#c8102e", b: "#ffffff" },
+  { id: "lake", surf: -1, bounce: 1, name: "Fade", price: 180, paint: "fade", a: "#2f86ff", b: "#0fb5a5" },
   { id: "polka", surf: 0, bounce: -1, name: "Polka Party", price: 380, paint: "polka", a: "#ff2e88", b: "#ffffff" },
   { id: "sunburst", surf: 2, bounce: -1, name: "Sunburst", price: 800, paint: "sunburst", a: "#ff8a1f", b: "#ffd84a" },
-  { id: "stripes", surf: -1, bounce: 0, name: "Stars & Stripes", price: 1700, paint: "stripes", a: "#c8102e", b: "#ffffff", c: "#1f3a6e" },
+  { id: "rough", surf: -1, bounce: 0, name: "Rough Checker", price: 1700, paint: "rough", a: "#1f3a6e", b: "#e8392b" },
   { id: "diag", surf: 1, bounce: 1, name: "Diagonal Rush", price: 3600, paint: "diag", a: "#2f86ff", b: "#ffffff" },
   { id: "plaid", surf: -2, bounce: 0, name: "Picnic Plaid", price: 8000, paint: "plaid", a: "#c8102e", b: "#1f3a6e" },
-  { id: "sunset", surf: 0, bounce: 1, name: "Sunset Fade", price: 17000, paint: "fade", a: "#ff7a3a", b: "#a83279" },
+  { id: "sunset", surf: 0, bounce: 1, name: "Topo", price: 17000, paint: "topo", a: "#1f3a6e", b: "#ffd23a" }, // (was Sunset Fade)
   { id: "camo", name: "Camo", price: 36000, paint: "camo", a: "#5b7a3a", b: "#3d5229" },
   { id: "checker", surf: 2, bounce: 0, name: "Checkered Flag", price: 80000, paint: "checker", a: "#111111", b: "#ffffff" },
   { id: "chev", surf: 1, bounce: -1, name: "Chevron Charge", price: 170000, paint: "chev", a: "#ffc93a", b: "#1f3a6e" },
   { id: "waves", surf: -2, bounce: 1, name: "Ocean Waves", price: 360000, paint: "waves", a: "#0b74c9", b: "#7fd8ff" },
   { id: "target", surf: 0, bounce: -1, name: "Bullseye", price: 800000, paint: "target", a: "#e8392b", b: "#ffffff" },
   { id: "split", surf: 1, bounce: 1, name: "Split Decision", price: 1700000, paint: "split", a: "#8a3ffc", b: "#ffc93a" },
-  { id: "retro", surf: -1, bounce: 1, name: "Retro Rays", price: 3600000, paint: "sunburst", a: "#a83279", b: "#ff7a3a" },
-  { id: "midband", name: "Midnight Band", price: 8000000, paint: "band", a: "#0d1430", b: "#9aa4b2" },
-  { id: "tropic", name: "Tropical", price: 17000000, paint: "waves", a: "#ff2e88", b: "#ffd84a" },
-  { id: "racing", name: "Racing Checker", price: 36000000, paint: "checker", a: "#c8102e", b: "#111111" },
-  { id: "goldpro", name: "Gold Pro", price: 80000000, paint: "gold", a: "#151515", b: "#ffd84a" },
-  { id: "neon", name: "Neon Nights", premium: PID("starterpack"), paint: "neon", a: "#0d0d1a", b: "#2ef2ff" },
-  { id: "galaxyb", name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
-  { id: "infernob", name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
+  { id: "retro", surf: -1, bounce: 1, name: "Bubbles", price: 3600000, paint: "bubbles", a: "#1f3a6e", b: "#e8392b" }, // (was Retro Rays)
+  { id: "midband", name: "Splatter", price: 8000000, paint: "splatter", a: "#1f3a6e", b: "#e8392b" }, // (was Midnight Band)
+  { id: "tropic", fixed: true, name: "Tropical", price: 17000000, paint: "waves", a: "#ff2e88", b: "#ffd84a" },
+  { id: "stripes", fixed: true, surf: -1, bounce: 0, name: "Stars & Stripes", price: 36000000, paint: "stripes", a: "#c8102e", b: "#ffffff", c: "#1f3a6e" },
+  { id: "goldpro", fixed: true, name: "Gold Pro", price: 80000000, paint: "gold", a: "#151515", b: "#ffd84a" },
+  { id: "neon", fixed: true, name: "Neon Nights", premium: PID("starterpack"), paint: "neon", a: "#0d0d1a", b: "#2ef2ff" },
+  { id: "galaxyb", fixed: true, name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
+  { id: "infernob", fixed: true, name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
 ];
+// ── Player colours: a primary (your bags) and a secondary (the main colour of your painted boards).
+const PALETTE = [["red", "Red", "#e8392b"], ["orange", "Orange", "#ff8a1f"], ["yellow", "Yellow", "#ffd23a"], ["gold", "Gold", "#d4a017"], ["lime", "Lime", "#9bd43c"],
+  ["green", "Green", "#22a95a"], ["teal", "Teal", "#0fb5a5"], ["sky", "Sky", "#36a3ff"], ["navy", "Navy", "#1f3a6e"], ["lavender", "Lavender", "#b9a0ff"],
+  ["purple", "Purple", "#8a4dff"], ["plum", "Plum", "#5a2a86"], ["pink", "Pink", "#ff3d97"], ["beige", "Beige", "#e8d6ad"], ["tan", "Tan", "#c49a68"],
+  ["brown", "Brown", "#7a4a26"], ["black", "Black", "#1d1d24"], ["gray", "Gray", "#7d838e"], ["silver", "Silver", "#c4cad3"], ["white", "White", "#f4f4f6"]];
+// Neighbours on the colour wheel look alike on the board, so a colour's neighbours can't be its partner.
+const NEAR_COLORS = [["red", "orange"], ["red", "pink"], ["orange", "yellow"], ["orange", "gold"], ["yellow", "gold"], ["yellow", "lime"], ["lime", "green"], ["green", "teal"],
+  ["teal", "sky"], ["sky", "navy"], ["navy", "black"], ["navy", "plum"], ["lavender", "purple"], ["lavender", "silver"], ["purple", "plum"], ["purple", "pink"], ["black", "gray"],
+  ["gray", "silver"], ["silver", "white"], ["beige", "white"], ["beige", "tan"], ["tan", "gold"], ["tan", "brown"], ["brown", "black"]];
+const METAL_COLORS = ["gold", "silver"];
+const palHex = id => (PALETTE.find(p => p[0] === id) || PALETTE[0])[2];
+const palName = id => (PALETTE.find(p => p[0] === id) || PALETTE[0])[1];
+const tooClose = (a, b) => a === b || NEAR_COLORS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const validColors = c => !!c && PALETTE.some(p => p[0] === c.p) && PALETTE.some(p => p[0] === c.s) && !tooClose(c.p, c.s);
+function randomScheme(seed) { // a random valid pair (the same pair for the same seed)
+  const r = rng(seed >>> 0), pick = () => PALETTE[Math.floor(r() * PALETTE.length)][0], p = pick();
+  let s = pick(); for (let k = 0; k < 50 && tooClose(p, s); k++) s = pick();
+  return { p, s: tooClose(p, s) ? (tooClose(p, "white") ? "black" : "white") : s };
+}
+const STORE_SEED = Math.floor(Math.random() * 1e9); // the shop's random colours stay put while the app is open
+var boardMine = false; // the shop's "My colours" switch
+// The colours a painted board is drawn in: the ones asked for, else (in the shop) random or yours.
+const boardColors = (d, colors) => colors || (boardMine ? career.colors : randomScheme(STORE_SEED + hashStr(d.id)));
+
 // Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players. About a third
 // are "guest-" plus 10 digits instead (see cpuName), which is what new real players are called until they pick a handle.
 const OPPONENTS = [
@@ -1840,7 +1881,7 @@ const FEEL = { sticky: { label: "Sticky", slide: 0.86 }, neutral: { label: "Neut
 
 // ───────────────────────── Saved career (this device only)
 const SAVE_KEY = "backyard-cornhole.career.v1";
-const fresh = () => ({ graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
+const fresh = () => ({ colors: { p: "red", s: "navy" }, graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
 // Inside the iPhone app, the native side injects the saved career and stores updates; in a browser, localStorage does.
 // The time used for every timer and daily reward. In the iPhone app this is the app's own trusted clock (network
 // time, carried forward with the phone's uptime), so setting the phone's clock forward doesn't skip a wait.
@@ -1885,6 +1926,10 @@ function tidyCareer(c) {
   for (const k in c.courtStars) { if (!VENUES.some(v => v.id === k)) delete c.courtStars[k]; else c.courtStars[k] = num(c.courtStars[k]); }
   c.unlocked = c.unlocked.filter(id => VENUES.some(v => v.id === id)); if (!c.unlocked.includes("backyard")) c.unlocked.unshift("backyard");
   c.venue = c.venue < VENUES.length ? c.venue : 0;
+  // the old Racing Checker board was retired: its owners get Stars & Stripes, which took its place in the line-up
+  if (c.boards.includes("racing")) { if (!c.boards.includes("stripes")) c.boards.push("stripes"); if (c.board === "racing") c.board = "stripes"; }
+  if (!validColors(c.colors)) c.colors = { p: "red", s: "navy" };
+  c.colors = { p: c.colors.p, s: c.colors.s };
   const own = (list, all, key, dflt) => { c[list] = c[list].filter(id => all.some(x => x.id === id)); if (!c[list].includes(dflt)) c[list].unshift(dflt); if (!c[list].includes(c[key])) c[key] = dflt; };
   own("bags", BAGS, "bag", "starter"); own("boards", BOARDS, "board", "classic"); own("trails", TRAILS, "trail", "none");
   c.coins = Math.min(c.coins, 999999999); c.caps = Math.min(c.caps, 999999999);
@@ -1998,6 +2043,14 @@ const isGreen = hex => { const h = hueOf(hex); return h >= 75 && h <= 170; };
 // Team colours: each match gives the two sides a random pair of contrasting colours (never green, which is the points
 // bubble's). Bags keep their own pattern and stats, painted in their side's colour, so the sides never look alike.
 const TEAM_PAIRS = [["#ff4b3a", "#2f86ff"], ["#ff8a1f", "#8a4dff"], ["#ffc93a", "#1f3a6e"], ["#ff2e88", "#0fb5a5"], ["#c8102e", "#0fb5a5"], ["#2f86ff", "#ff8a1f"], ["#8a4dff", "#ffc93a"]];
+// Bag colours for a match: each side's primary. If they clash (the same or too close), the side whose board is in
+// play keeps its primary and the other switches to its secondary (or, if that clashes too, a contrasting colour).
+function matchColors(mine, theirs, myBoard) {
+  let a = mine.p, b = theirs.p;
+  const alt = (c, other) => !tooClose(c.s, other) ? c.s : ["sky", "orange", "purple", "yellow", "pink", "teal", "red", "white"].find(x => !tooClose(x, other));
+  if (tooClose(a, b)) { if (myBoard) b = alt(theirs, a); else a = alt(mine, b); }
+  return [palHex(a), palHex(b)];
+}
 function teamGear() {
   for (const p of [0, 1]) {
     const g = S.gear[p], baseId = g.baseId || g.id, c = S.teamC ? S.teamC[p] : g.c;
@@ -2007,7 +2060,6 @@ function teamGear() {
 function setTeamColors() {
   teamGear();
   COL.p = [S.gear[0].c, S.gear[1].c];
-  for (const p of [0, 1]) if (isGreen(COL.p[p])) { const o = COL.p[1 - p]; COL.p[p] = Math.abs(hueOf(o) - 270) < 40 ? "#ff8a1f" : "#8a4dff"; }
   COL.pd = COL.p.map(c => shade(c, -0.35));
   COL.pl = COL.p.map(c => shade(c, 0.35));
   for (const p of [0, 1]) {
@@ -2065,7 +2117,7 @@ function openBagPick() {
 }
 function renderBagPick() { // (the suggested bag is listed first)
   const d = boardById(S.board), cur = bagById(S.gear[0].baseId || S.gear[0].id);
-  const tex = document.createElement("canvas"); tex.width = 96; tex.height = 192; paintBoard(tex.getContext("2d"), 96, 192, d);
+  const tex = document.createElement("canvas"); tex.width = 96; tex.height = 192; paintBoard(tex.getContext("2d"), 96, 192, d, S.colors ? S.colors[S.boardMine ? 0 : 1] : null);
   $("bagPickBody").innerHTML = `<h2>Board check</h2>
     <div class="bpboard"><img src="${tex.toDataURL()}" alt=""><div><b>${esc(d.name)}</b><small>${S.boardMine ? "Your board" : S.online ? esc(S.names[1]) + "'s board" : "Your opponent's board"}</small>
       <div>Surface <i>${SURF_NAMES[d.surf || 0]}</i> <small style="display:inline">(how far bags slide)</small></div><div>Bounce <i>${BOUNCE_NAMES[d.bounce || 0]}</i> <small style="display:inline">(how they land)</small></div></div></div>
@@ -2139,6 +2191,7 @@ function startMatch(kind, vi, online = null, pick = null) {
     if (online) {
       S.online = { ...online, queue: [], waitT: 0, rematch: { me: false, them: false, setup: null } };
       S.opponent = { name: online.name, live: true, skill: 0, rating: 0, stars: online.stars || 0, avatar: online.avatar || "a0" };
+      S.oppColors = validColors(online.colors) ? online.colors : randomScheme(online.seed + 31);
       S.gear = [bagById(career.bag), bagById(online.bag)];
     } else {
       // a rough patch (3 or more losses in a row): the next opponent comes from the easy end and is a bit weaker for
@@ -2153,6 +2206,7 @@ function startMatch(kind, vi, online = null, pick = null) {
       S.gear = [bagById(career.bag), RIVAL_BAGS[Math.min(2, Math.floor(vi / 4))]];
     }
     S.names = [myHandle(), S.opponent.name];
+    if (!online) S.oppColors = pick && validColors(pick.colors) ? pick.colors : randomScheme(Math.floor(Math.random() * 1e9));
   } else {
     S.opponent = null;
     const P = S.practice, n = P ? P.names : [];
@@ -2171,15 +2225,19 @@ function startMatch(kind, vi, online = null, pick = null) {
   const hostBoard = online && online.host ? career.board : oppBoard, guestBoard = online && online.host ? oppBoard : career.board;
   S.board = online ? (online.seed & 1 ? hostBoard : guestBoard) : Math.random() < 0.5 ? career.board : oppBoard;
   if (!online && isBeginner()) S.board = "plain"; // Beginners: the plain board in every match (career and practice)
-  S.boardMine = S.board === career.board;
+  S.boardMine = online ? ((online.seed & 1) === 1) === !!online.host : S.board === career.board; // (live: decided by whose board the seed picked, so both phones agree even on the same board)
   S.world = new World(); S.scores = [0, 0]; S.inning = 1; S.thrown = soloThrown(); S.lost = [[], []]; S.pauses = 0; S.awayDebt = 0; S.awayAt = null; S.leader = online ? online.lead : Math.random() < 0.5 ? 0 : 1;
   if (S.practice && S.practice.players === 1) S.leader = S.player = 0; // solo practice: you always throw S.player = S.leader;
   S.saved = {}; S.lastInning = null; S.history = []; S.winner = null; S.capEnd = null; S.potPaid = false; S.feedback = []; S.lastId = null; S.relT = 99; S.result = null; S.fourBagger = [false, false];
-  { // this match's team colours (live matches: the shared seed picks the pair, the host takes the first colour)
-    const r = online ? rng(online.seed + 17) : Math.random, pair = TEAM_PAIRS[Math.floor(r() * TEAM_PAIRS.length)], swap = online ? !online.host : r() < 0.5;
+  if (kind === "career") { // each side's own colours; if the two primaries clash, the side whose board is in play keeps its primary
+    S.colors = [career.colors, S.oppColors];
+    S.teamC = matchColors(S.colors[0], S.colors[1], S.boardMine);
+  } else { // pass & play and practice: a random contrasting pair, as before
+    const r = Math.random, pair = TEAM_PAIRS[Math.floor(r() * TEAM_PAIRS.length)], swap = r() < 0.5;
     S.teamC = swap ? [pair[1], pair[0]] : [pair[0], pair[1]];
+    S.colors = null;
   }
-  setTeamColors(); showTeamCoolers(S.teamC); clearBagMeshes(); setHoleHalo(0); setBoardDesign(S.board); applyBoardTraits(boardById(S.board)); buildVenue(v.id); newWind(); venueAmbience();
+  setTeamColors(); showTeamCoolers(S.teamC); clearBagMeshes(); setHoleHalo(0); setBoardDesign(S.board, S.colors ? S.colors[S.boardMine ? 0 : 1] : null); applyBoardTraits(boardById(S.board)); buildVenue(v.id); newWind(); venueAmbience();
   S.tut = { dragged: false, thrown: false };
   $("hub").hidden = true; document.body.classList.remove("inhub", "looking");
   showBanner(`${S.kind === "career" && S.leader === 0 ? "You throw" : esc(S.names[S.leader]) + " throws"} first`, S.leader);
@@ -2716,7 +2774,7 @@ function freshPick() {
   const recent = (career.recentOpps ||= []), pool = OPPONENTS.filter(n => !recent.includes(n));
   const name = Math.random() < GUEST_SHARE ? guestName() : pool[Math.floor(Math.random() * pool.length)] || OPPONENTS[0];
   if (!name.startsWith("guest-")) { recent.push(name); if (recent.length > 30) recent.shift(); }
-  return { name, avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id, style: CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id };
+  return { name, avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id, style: CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id, colors: randomScheme(Math.floor(Math.random() * 1e9)) };
 }
 function playCourt(vi, confirmed = false) {
   const v = VENUES[vi];
@@ -2790,7 +2848,7 @@ window.__net = m => {
     if (!search) { postNative("net", JSON.stringify({ op: "leave" })); return; }
     search.host = !!m.host; search.name = String(m.name || "Opponent").slice(0, 24); search.matchedAt = search.t;
     landLive();
-    netSend({ t: "hello", stars: career.stars | 0, board: career.board, bag: career.bag, trail: career.trail, effect: career.effect, avatar: career.avatar === "gc" ? "a0" : career.avatar, handle: myHandle() });
+    netSend({ t: "hello", stars: career.stars | 0, board: career.board, colors: career.colors, bag: career.bag, trail: career.trail, effect: career.effect, avatar: career.avatar === "gc" ? "a0" : career.avatar, handle: myHandle() });
     if (search.host) {
       search.setup = { seed: Math.floor(Math.random() * 2 ** 31), flip: Math.random() < 0.5 ? 1 : -1, lead: Math.random() < 0.5 ? 0 : 1 };
       netSend({ t: "setup", ...search.setup });
@@ -2830,7 +2888,7 @@ function tryStartOnline() {
   const handle = typeof h.handle === "string" && /^[A-Za-z0-9_.-]{3,24}$/.test(h.handle) && !rudeName(h.handle) ? h.handle : s.name; // their chosen handle
   startMatch("career", s.vi, {
     ...s.setup, name: handle, host: s.host, board: typeof h.board === "string" ? h.board : "classic", stars: Math.max(0, Math.min(1e7, h.stars | 0)),
-    bag: known(BAGS, h.bag, "starter"), trail: known(TRAILS, h.trail, "none"), effect: known(EFFECTS, h.effect, "confetti"), avatar: known(AVATARS, h.avatar, "a0"),
+    colors: h.colors && validColors(h.colors) ? { p: h.colors.p, s: h.colors.s } : null, bag: known(BAGS, h.bag, "starter"), trail: known(TRAILS, h.trail, "none"), effect: known(EFFECTS, h.effect, "confetti"), avatar: known(AVATARS, h.avatar, "a0"),
   });
 }
 function opponentLeft() {
@@ -2858,9 +2916,9 @@ function tryRematch() {
     netSend({ t: "resetup", ...R.setup });
   }
   if (!R.setup) return;
-  const { name, bag, trail, effect, host, avatar } = O;
+  const { name, bag, trail, effect, host, avatar, colors, board } = O;
   $("inningSheet").hidden = true;
-  startMatch("career", S.venue, { ...R.setup, name, bag, trail, effect, host, avatar });
+  startMatch("career", S.venue, { ...R.setup, name, bag, trail, effect, host, avatar, colors, board });
 }
 function leaveOnline() { if (S.online) { netSend({ t: "quit" }); postNative("net", JSON.stringify({ op: "leave" })); } }
 
@@ -3501,7 +3559,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795975314`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795976667`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5015,7 +5073,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795975314`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795976667`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5026,7 +5084,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795975314`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795976667`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -5993,7 +6051,87 @@ return new (class InkPass extends Pass {
 }
 
 // ───────────────────────── Boards
-function paintBoard(c, w, h, design) {
+// The painted boards, in their owner's colours: P (primary) for the accents, S (secondary) as the main colour.
+// Sizes scale with the canvas (k), so the shop's small pictures match the court's board.
+const lightHex = hx => { const n = parseInt(hx.slice(1), 16), f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255) > 0.42; };
+const mixHex = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), ch = s => Math.round(((A >> s) & 255) + (((B >> s) & 255) - ((A >> s) & 255)) * t); return "#" + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, "0"); };
+function camoField(seed, cell, w, h) { // smooth random noise, for camo blotches
+  const r = rng(seed), gw = Math.ceil(w / cell) + 2, gh = Math.ceil(h / cell) + 2, g = Array.from({ length: gw * gh }, r), sm = t => t * t * (3 - 2 * t);
+  return (x, y) => { const fx = x / cell, fy = y / cell, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy), v = (i, j) => g[(iy + j) * gw + ix + i];
+    return (v(0, 0) * (1 - tx) + v(1, 0) * tx) * (1 - ty) + (v(0, 1) * (1 - tx) + v(1, 1) * tx) * ty; };
+}
+function paintColored(c, w, h, paint, P, S) {
+  const k = w / 512, r = rng(7), contrast = lightHex(S) ? "#1d1d24" : "#f4f4f6";
+  c.fillStyle = S; c.fillRect(0, 0, w, h);
+  if (paint === "band") {
+    const band = (y0, y1) => { c.fillStyle = P; c.beginPath(); c.moveTo(-5, h * y0 + 128 * k); c.lineTo(w + 5, h * y0 - 128 * k); c.lineTo(w + 5, h * y1 - 128 * k); c.lineTo(-5, h * y1 + 128 * k); c.closePath(); c.fill(); };
+    band(0.565, 0.585); band(0.6, 0.76); band(0.775, 0.795);
+  } else if (paint === "fade") {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, S); g.addColorStop(0.45, S); g.addColorStop(1, P); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  } else if (paint === "polka") {
+    c.fillStyle = P; for (let y = 0; y < 12; y++) for (let x = 0; x < 5; x++) { c.beginPath(); c.arc(w * (0.1 + x * 0.2 + (y % 2) * 0.1), h * (0.04 + y * 0.085), w * 0.035, 0, 7); c.fill(); }
+  } else if (paint === "sunburst") {
+    const cx = w / 2, cy = h * 1.02; c.fillStyle = P;
+    for (let q = 0; q < 18; q += 2) { c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, h * 1.2, Math.PI + q * Math.PI / 18, Math.PI + (q + 0.7) * Math.PI / 18); c.closePath(); c.fill(); }
+  } else if (paint === "rough") { // a diagonal checker with torn edges
+    const sq = 118 * k; c.save(); c.translate(w / 2, h / 2); c.rotate(Math.PI / 4); c.fillStyle = P;
+    for (let i = -12; i < 12; i++) for (let j = -12; j < 12; j++) {
+      if ((i + j) & 1) continue;
+      const x = i * sq, y = j * sq, pts = [], edge = (ax, ay, bx, by) => { for (let q = 0; q < 16; q++) { const t = q / 16; pts.push([ax + (bx - ax) * t + (r() - 0.5) * 22 * k, ay + (by - ay) * t + (r() - 0.5) * 22 * k]); } };
+      edge(x, y, x + sq, y); edge(x + sq, y, x + sq, y + sq); edge(x + sq, y + sq, x, y + sq); edge(x, y + sq, x, y);
+      c.beginPath(); pts.forEach((q, n) => n ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill();
+    }
+    c.restore();
+  } else if (paint === "diag") {
+    for (let x = -h; x < w + h; x += 120 * k) { c.lineWidth = 34 * k; c.strokeStyle = P; c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); c.lineWidth = 8 * k; c.strokeStyle = S; c.stroke(); }
+  } else if (paint === "plaid") {
+    c.globalAlpha = 0.55; c.fillStyle = P; for (let q = 0; q < 6; q++) c.fillRect(w * q / 6, 0, w * 0.08, h); for (let q = 0; q < 12; q++) c.fillRect(0, h * q / 12, w, h * 0.035);
+    c.globalAlpha = 0.9; c.fillStyle = contrast; for (let q = 0; q < 6; q++) c.fillRect(w * q / 6 + w * 0.1, 0, w * 0.012, h); c.globalAlpha = 1;
+  } else if (paint === "topo") { // contour lines, like a hiking map
+    c.lineWidth = 7 * k; c.strokeStyle = P;
+    for (const [cx, cy] of [[w * 0.25, h * 0.7], [w * 0.8, h * 0.35], [w * 0.55, h * 0.95]]) for (let q = 1; q < 14; q++) {
+      const R = q * 34 * k; c.beginPath();
+      for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, n = 1 + 0.12 * Math.sin(t * 3 + q * 0.7) + 0.08 * Math.sin(t * 5 + cx / k), x = cx + Math.cos(t) * R * n, y = cy + Math.sin(t) * R * n * 1.1; a ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+  } else if (paint === "camo") { // woodland camo: base, a blend, the primary, and black or white accents
+    const cols = [S, mixHex(S, P, 0.5), P, contrast].map(x => { const n = parseInt(x.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; });
+    const f = [camoField(11, 150 * k, w, h), camoField(12, 60 * k, w, h), camoField(21, 130 * k, w, h), camoField(22, 50 * k, w, h), camoField(31, 110 * k, w, h), camoField(32, 40 * k, w, h)];
+    const img = c.getImageData(0, 0, w, h), d = img.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const n1 = f[0](x, y) * 0.7 + f[1](x, y) * 0.3, n2 = f[2](x, y) * 0.7 + f[3](x, y) * 0.3, n3 = f[4](x, y) * 0.65 + f[5](x, y) * 0.35;
+      let q = 0; if (n1 > 0.48) q = 1; if (n2 > 0.53) q = 2; if (n3 > 0.73) q = 3;
+      const col = cols[q], i = (y * w + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+  } else if (paint === "checker") {
+    const q = w / 6; for (let y = 0; y < 12; y++) for (let x = 0; x < 6; x++) if ((x + y) % 2) { c.fillStyle = P; c.fillRect(x * q, y * q, q, q); }
+  } else if (paint === "chev") {
+    c.lineWidth = 40 * k; c.strokeStyle = P; for (let q = 0; q < 9; q += 2) { const y = h * (0.12 + q * 0.11); c.beginPath(); c.moveTo(0, y + 60 * k); c.lineTo(w / 2, y); c.lineTo(w, y + 60 * k); c.stroke(); }
+  } else if (paint === "waves") {
+    c.strokeStyle = P; c.lineWidth = 16 * k;
+    for (let y = 40 * k; y < h + 40 * k; y += 80 * k) { c.beginPath(); for (let x = 0; x <= w; x += 8 * k) { const yy = y + Math.sin(x / (34 * k)) * 16 * k; x ? c.lineTo(x, yy) : c.moveTo(x, yy); } c.stroke(); }
+  } else if (paint === "target") {
+    for (let R = 900 * k, n = 0; R > 0; R -= 110 * k, n++) { c.fillStyle = n % 2 ? S : P; c.beginPath(); c.arc(w / 2, h * 0.75, R, 0, 7); c.fill(); }
+  } else if (paint === "split") {
+    c.fillStyle = P; c.beginPath(); c.moveTo(0, h * 0.42); c.lineTo(w, h * 0.62); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+    c.strokeStyle = contrast; c.lineWidth = 14 * k; c.beginPath(); c.moveTo(0, h * 0.42); c.lineTo(w, h * 0.62); c.stroke();
+  } else if (paint === "bubbles") {
+    for (let q = 0; q < 46; q++) {
+      const x = r() * w, y = r() * h, rad = (18 + r() ** 1.8 * 120) * k;
+      c.globalAlpha = 0.55 + r() * 0.4; c.fillStyle = q % 3 === 0 ? S : P; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill();
+      c.globalAlpha = 1; c.lineWidth = 6 * k; c.strokeStyle = q % 3 === 0 ? P : S; c.stroke();
+    }
+  } else if (paint === "splatter") {
+    for (let q = 0; q < 14; q++) {
+      const x = r() * w, y = r() * h, R = (30 + r() * 70) * k; c.fillStyle = q % 4 === 3 ? contrast : P; c.beginPath();
+      for (let a = 0; a <= 24; a++) { const t = a / 24 * Math.PI * 2, d = R * (0.7 + r() * 0.5); a ? c.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d) : c.moveTo(x + Math.cos(t) * d, y + Math.sin(t) * d); }
+      c.closePath(); c.fill();
+      for (let n = 0; n < 10; n++) { const t = r() * 7, dd = R * (1.2 + r() * 1.4); c.beginPath(); c.arc(x + Math.cos(t) * dd, y + Math.sin(t) * dd, (3 + r() * 10) * k, 0, 7); c.fill(); }
+    }
+  }
+}
+function paintBoard(c, w, h, design, colors) {
   const r = rng(5), s = w / 2; // pixels per foot
   const g = c.createLinearGradient(0, 0, w, 0);
   g.addColorStop(0, "#f0d29c"); g.addColorStop(0.35, "#e6c086"); g.addColorStop(0.7, "#eecd97"); g.addColorStop(1, "#ddb37a");
@@ -6006,10 +6144,21 @@ function paintBoard(c, w, h, design) {
     }
   };
   grain(90, "140,90,40", 0.17);
-  const d = design, hx = w / 2, hy = 0.75 * s;
+  const cols = design.fixed || design.paint === "plain" ? null : boardColors(design, colors);
+  const d = cols ? { ...design, a: palHex(cols.p), b: palHex(cols.s) } : design, hx = w / 2, hy = 0.75 * s;
   c.save(); c.globalAlpha = 0.95;
   const band = (y0, y1, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(-5, h * y0 + 0.5 * s); c.lineTo(w + 5, h * y0 - 0.5 * s); c.lineTo(w + 5, h * y1 - 0.5 * s); c.lineTo(-5, h * y1 + 0.5 * s); c.closePath(); c.fill(); };
-  if (d.paint === "band") {
+  if (cols) {
+    paintColored(c, w, h, d.paint, d.a, d.b);
+    if (METAL_COLORS.includes(cols.s) || METAL_COLORS.includes(cols.p)) { // gold and silver get a soft metal sheen
+      const mg = c.createLinearGradient(0, 0, w, h * 0.5);
+      for (let q = 0; q <= 6; q++) mg.addColorStop(q / 6, q % 2 ? "rgba(255,255,255,.22)" : "rgba(255,255,255,0)");
+      c.fillStyle = mg; c.fillRect(0, 0, w, h);
+    }
+  } else if (d.paint === "icon") { // Backyard Classic: natural wood with a red stripe between white pinstripes (the app icon)
+    c.fillStyle = "#ffffff"; c.fillRect(w * 0.27, 0, w * 0.46, h);
+    c.fillStyle = "#d40d0d"; c.fillRect(w * 0.32, 0, w * 0.36, h);
+  } else if (d.paint === "band") {
     band(0.585, 0.6, d.b); band(0.61, 0.76, d.a); band(0.77, 0.785, d.b);
   } else if (d.paint === "stripes") {
     const top = h * 0.42, n = 7, sh = (h - top) / n;
@@ -6081,14 +6230,18 @@ const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc93a, roughness: 0
 const frameModelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 frameModelMat.color = frameMat.color; // shares the design colour set in setBoardDesign
 let boardDesignId = "";
-function setBoardDesign(id) {
-  if (id === boardDesignId) return;
-  boardDesignId = id;
-  const d = boardById(id), tex = canvasTex(512, 1024, (c, w, h) => paintBoard(c, w, h, d));
+// The board on the court, in its owner's colours (colors: { p, s }; fixed boards ignore them).
+function setBoardDesign(id, colors) {
+  const d = boardById(id), cols = d.fixed || d.paint === "plain" ? null : colors || career.colors, key = id + (cols ? "|" + cols.p + "|" + cols.s : "");
+  if (key === boardDesignId) return;
+  boardDesignId = key;
+  const tex = canvasTex(512, 1024, (c, w, h) => paintBoard(c, w, h, d, cols));
   tex.repeat.set(0.5, 0.25); tex.offset.set(0.5, 0);
   if (boardTopMat.map) boardTopMat.map.dispose();
   boardTopMat.map = tex; boardTopMat.needsUpdate = true;
-  frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b);
+  if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(palHex(cols.p)); } // the sides: main colour, with a primary pinstripe
+  else if (d.paint === "icon") { frameMat.color.set("#c99a5c"); stripeMat.color.set("#d40d0d"); } // (natural wood sides, red pinstripe)
+  else { frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b); }
 }
 function makeBoard() {
   const g = new THREE.Group(), tilt = new THREE.Group();
@@ -7064,10 +7217,36 @@ function cansInfoHTML() {
 
 // ── Your profile (tap your avatar): Avatar, Profile (handle and stats) and Settings (volume, haptics, alerts).
 let ptab = "settings";
+// The Colours tab: tap a primary (your bags), then a secondary (your painted boards). Saved as you tap.
+const chipBg = id => METAL_COLORS.includes(id) ? `radial-gradient(circle at 32% 28%, #fff 0, ${palHex(id)} 40%, ${id === "gold" ? "#8a6408" : "#7f8794"} 100%)` : palHex(id);
+function renderColours() {
+  const C = career.colors, el = $("ptabColours");
+  el.innerHTML = `<h2>Your colors</h2>
+    <div class="colprev"><canvas class="cpbag" width="116" height="116"></canvas><canvas class="cpboard" width="92" height="184"></canvas>
+      <div><b>${palName(C.p)} &amp; ${palName(C.s)}</b><small>Your bags, and every painted board you own. Some boards always keep their own look.</small></div></div>
+    <div class="collbl">PRIMARY · YOUR BAGS<i>${palName(C.p)}</i></div><div class="colgrid" id="colP"></div>
+    <div class="collbl">SECONDARY · YOUR BOARDS<i>${palName(C.s)}</i></div><div class="colgrid" id="colS"></div>
+    <div class="colnote">Grayed-out colors are too close to your primary. If an opponent has the same primary, the player whose board is in play keeps theirs and the other switches to their secondary.</div>`;
+  paintBag(el.querySelector(".cpbag").getContext("2d"), 116, 116, { ...bagById(career.bag), c: palHex(C.p) });
+  const bd = boardById(career.board), demo = bd.fixed ? boardById("chev") : bd; // (a fixed board doesn't show your colours: show a painted one)
+  paintBoard(el.querySelector(".cpboard").getContext("2d"), 92, 184, demo, C);
+  for (const [gid, key] of [["colP", "p"], ["colS", "s"]]) for (const [id, name] of PALETTE) {
+    const b = document.createElement("button"); b.className = "colchip" + (C[key] === id ? " on" : ""); b.style.background = chipBg(id); b.title = name; b.setAttribute("aria-label", name);
+    if (key === "s" && tooClose(C.p, id)) b.disabled = true;
+    b.onclick = () => {
+      const n = { ...career.colors, [key]: id };
+      if (key === "p" && tooClose(n.p, n.s)) n.s = PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x) && x === "white") || PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x)); // (a secondary that now clashes moves out of the way)
+      career.colors = n; save(); sfx.tick(); haptic("light"); renderColours();
+      if (S.phase === "hub") setBoardDesign(isBeginner() ? "plain" : career.board, career.colors);
+    };
+    $(gid).appendChild(b);
+  }
+}
 function openAvatars(tab) { if (tab) ptab = tab; renderProfile(); $("avatarSheet").hidden = false; }
 function renderProfile() {
   for (const b of document.querySelectorAll(".ptabs button")) b.classList.toggle("on", b.dataset.ptab === ptab);
-  $("ptabAvatar").hidden = ptab !== "avatar"; $("ptabProfile").hidden = ptab !== "profile"; $("ptabSettings").hidden = ptab !== "settings";
+  $("ptabAvatar").hidden = ptab !== "avatar"; $("ptabProfile").hidden = ptab !== "profile"; $("ptabSettings").hidden = ptab !== "settings"; $("ptabColours").hidden = ptab !== "colours";
+  if (ptab === "colours") { renderColours(); return; }
   if (ptab === "avatar") {
     const grid = $("avatarGrid"); grid.innerHTML = "";
     $("useGcPhoto").hidden = true;
@@ -7965,7 +8144,7 @@ function bbStart(mode, preview = false) {
   S.lastId = null; S.fourBagger = [false, false]; S.result = null; S.winner = null; S.tut = { dragged: true, thrown: false }; S.clock = null; S.pauses = 0; S.awayDebt = 0; S.awayAt = null;
   S.end = null; S.landD = null; S.landPhi = 0;
   targetBoard.visible = false; teamCoolers.visible = false; // the bullseye board stands in for the far board; yours stays at your feet
-  buildVenue(sc.id); setBoardDesign(day.board);
+  buildVenue(sc.id); setBoardDesign(day.board, randomScheme(hashStr("bbcol|" + day.key))); // (today's colours, the same for everyone)
   bbBuildBoard(d, mode, M); bbWeather(w);
   venueAmbience(sc.id, M.wind);
   if (preview) { S.phase = "bbpreview"; bbShowRingLabels(true); showBanner(mode === "hard" ? "Preview · HARDER" : "Preview · EASIER", 0); ui(); return; }
@@ -8787,7 +8966,7 @@ function renderInningBody(body, sheet) {
         const v = S.venue, o = S.opponent, canPay = career.coins >= VENUES[v].fee || houseCovers(v);
         if (canPay && Math.random() < 0.45) {
           S.botRematch = "accepted"; screenMsg(`<b>${esc(S.names[1])}</b> wants a rematch!`);
-          setTimeout(() => { if (S.phase !== "over") return; sheet.hidden = true; startMatch("career", v, null, { name: o.name, avatar: o.avatar, style: o.style }); }, 900);
+          setTimeout(() => { if (S.phase !== "over") return; sheet.hidden = true; startMatch("career", v, null, { name: o.name, avatar: o.avatar, style: o.style, colors: S.oppColors }); }, 900);
         } else { S.botRematch = "declined"; refreshAgain(); screenMsg(`<b>${esc(S.names[1])}</b> has declined the rematch`, 3000); sfx.thud(); }
       }, 2000 + Math.random() * 4000);
       return;
@@ -8904,7 +9083,7 @@ function renderHub() {
   if (hubVenue < 0) { renderPracticeCard(); return; }
   sceneVenue = hubVenue;
   const v = VENUES[hubVenue], open = venueUnlocked(hubVenue), have = courtStars(hubVenue), full = have >= v.max;
-  buildVenue(v.id); setBoardDesign(isBeginner() ? "plain" : career.board); // the clubhouse shows your own board (Beginners: the plain one)
+  buildVenue(v.id); setBoardDesign(isBeginner() ? "plain" : career.board, career.colors); // the clubhouse shows your own board in your colours (Beginners: the plain one)
   venueAmbience(v.id, Math.round((v.wind[0] + v.wind[1]) / 2));
   const prev = hubVenue ? VENUES[hubVenue - 1] : null;
   const track = `<div class="courtstars"><span>⭐ ${have.toLocaleString()} / ${v.max.toLocaleString()}</span><div class="progress"><i style="width:${Math.min(100, have / v.max * 100)}%"></i></div><span class="muted">${full ? "Complete!" : hubVenue < VENUES.length - 1 ? (VENUES[hubVenue + 1].soon ? "Court " + (hubVenue + 2) + " coming soon" : "to open Court " + (hubVenue + 2)) : "to finish the tour"}</span></div>`;
@@ -9009,7 +9188,7 @@ let shopTab = "bags";
 function swatch(item, kind) {
   const c = document.createElement("canvas"); c.width = 128; c.height = 128;
   const ctx = c.getContext("2d");
-  if (kind === "bags") paintBag(ctx, 128, 128, item);
+  if (kind === "bags") paintBag(ctx, 128, 128, item.premium ? item : { ...item, c: palHex(boardColors(item).p) }); // (bags: in the shop's colours, like the boards)
   else { ctx.save(); ctx.scale(0.5, 0.5); ctx.translate(64, 0); const tmp = document.createElement("canvas"); tmp.width = 128; tmp.height = 256; paintBoard(tmp.getContext("2d"), 128, 256, item); ctx.drawImage(tmp, 0, 0); ctx.restore(); }
   return c;
 }
@@ -9122,6 +9301,9 @@ function renderShop() {
     return;
   }
   const items = shopTab === "bags" ? BAGS : BOARDS;
+  // the shop shows painted bags and boards in random colours; this switch shows them in yours
+  list.insertAdjacentHTML("beforeend", `<div class="mycols"><button data-mine="0" class="${boardMine ? "" : "on"}">RANDOM COLORS</button><button data-mine="1" class="${boardMine ? "on" : ""}">🎨 MY COLORS</button></div>`);
+  for (const b of list.querySelectorAll("[data-mine]")) b.onclick = () => { boardMine = b.dataset.mine === "1"; renderShop(); };
   for (const it of items) {
     const owned = (shopTab === "bags" ? career.bags : career.boards).includes(it.id), equipped = (shopTab === "bags" ? career.bag : career.board) === it.id;
     const row = document.createElement("div"); row.className = "item" + (equipped ? " eq" : "");
@@ -9144,7 +9326,7 @@ function renderShop() {
       btn.disabled = equipped || (!owned && career.coins < cost);
       btn.onclick = () => {
         if (!owned) { career.coins -= cost; (shopTab === "bags" ? career.bags : career.boards).push(it.id); delete career.cards[cardKey(cat, it)]; }
-        if (shopTab === "bags") career.bag = it.id; else { career.board = it.id; setBoardDesign(it.id); }
+        if (shopTab === "bags") career.bag = it.id; else { career.board = it.id; setBoardDesign(it.id, career.colors); }
         save(); renderShop(); renderHub();
       };
     }

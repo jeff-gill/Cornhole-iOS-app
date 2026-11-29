@@ -143,31 +143,58 @@ const RIVAL_BAGS = [
 const SURF_NAMES = { "-2": "Sticky", "-1": "Grippy", "0": "Normal", "1": "Fast", "2": "Slick" }, BOUNCE_NAMES = { "-1": "Soft", "0": "Normal", "1": "Lively" };
 const BASE_R = 0.75;
 function applyBoardTraits(d) { T.mu = venue().mu * (1 - 0.09 * (d.surf || 0)); T.rBase = BASE_R + 0.06 * (d.bounce || 0); }
+// Boards: most are painted in their owner's two colours (see PALETTE: secondary is the main colour, primary the
+// accents). "fixed" boards always look the same for everyone. In the shop, painted boards show random colours (or
+// yours, with the "My colours" switch).
 const BOARDS = [
-  { id: "classic", surf: 0, bounce: 0, name: "Classic Navy", price: 0, paint: "band", a: "#1f3a6e", b: "#ffc93a" },
-  { id: "redband", surf: 1, bounce: 0, name: "Red Band", price: 80, paint: "band", a: "#c8102e", b: "#ffffff" },
-  { id: "lake", surf: -1, bounce: 1, name: "Lake Blue", price: 180, paint: "fade", a: "#2f86ff", b: "#0fb5a5" },
+  { id: "classic", fixed: true, surf: 0, bounce: 0, name: "Backyard Classic", price: 0, paint: "icon", a: "#d40d0d", b: "#f2e6cc" },
+  { id: "redband", surf: 1, bounce: 0, name: "Band", price: 80, paint: "band", a: "#c8102e", b: "#ffffff" },
+  { id: "lake", surf: -1, bounce: 1, name: "Fade", price: 180, paint: "fade", a: "#2f86ff", b: "#0fb5a5" },
   { id: "polka", surf: 0, bounce: -1, name: "Polka Party", price: 380, paint: "polka", a: "#ff2e88", b: "#ffffff" },
   { id: "sunburst", surf: 2, bounce: -1, name: "Sunburst", price: 800, paint: "sunburst", a: "#ff8a1f", b: "#ffd84a" },
-  { id: "stripes", surf: -1, bounce: 0, name: "Stars & Stripes", price: 1700, paint: "stripes", a: "#c8102e", b: "#ffffff", c: "#1f3a6e" },
+  { id: "rough", surf: -1, bounce: 0, name: "Rough Checker", price: 1700, paint: "rough", a: "#1f3a6e", b: "#e8392b" },
   { id: "diag", surf: 1, bounce: 1, name: "Diagonal Rush", price: 3600, paint: "diag", a: "#2f86ff", b: "#ffffff" },
   { id: "plaid", surf: -2, bounce: 0, name: "Picnic Plaid", price: 8000, paint: "plaid", a: "#c8102e", b: "#1f3a6e" },
-  { id: "sunset", surf: 0, bounce: 1, name: "Sunset Fade", price: 17000, paint: "fade", a: "#ff7a3a", b: "#a83279" },
+  { id: "sunset", surf: 0, bounce: 1, name: "Topo", price: 17000, paint: "topo", a: "#1f3a6e", b: "#ffd23a" }, // (was Sunset Fade)
   { id: "camo", name: "Camo", price: 36000, paint: "camo", a: "#5b7a3a", b: "#3d5229" },
   { id: "checker", surf: 2, bounce: 0, name: "Checkered Flag", price: 80000, paint: "checker", a: "#111111", b: "#ffffff" },
   { id: "chev", surf: 1, bounce: -1, name: "Chevron Charge", price: 170000, paint: "chev", a: "#ffc93a", b: "#1f3a6e" },
   { id: "waves", surf: -2, bounce: 1, name: "Ocean Waves", price: 360000, paint: "waves", a: "#0b74c9", b: "#7fd8ff" },
   { id: "target", surf: 0, bounce: -1, name: "Bullseye", price: 800000, paint: "target", a: "#e8392b", b: "#ffffff" },
   { id: "split", surf: 1, bounce: 1, name: "Split Decision", price: 1700000, paint: "split", a: "#8a3ffc", b: "#ffc93a" },
-  { id: "retro", surf: -1, bounce: 1, name: "Retro Rays", price: 3600000, paint: "sunburst", a: "#a83279", b: "#ff7a3a" },
-  { id: "midband", name: "Midnight Band", price: 8000000, paint: "band", a: "#0d1430", b: "#9aa4b2" },
-  { id: "tropic", name: "Tropical", price: 17000000, paint: "waves", a: "#ff2e88", b: "#ffd84a" },
-  { id: "racing", name: "Racing Checker", price: 36000000, paint: "checker", a: "#c8102e", b: "#111111" },
-  { id: "goldpro", name: "Gold Pro", price: 80000000, paint: "gold", a: "#151515", b: "#ffd84a" },
-  { id: "neon", name: "Neon Nights", premium: PID("starterpack"), paint: "neon", a: "#0d0d1a", b: "#2ef2ff" },
-  { id: "galaxyb", name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
-  { id: "infernob", name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
+  { id: "retro", surf: -1, bounce: 1, name: "Bubbles", price: 3600000, paint: "bubbles", a: "#1f3a6e", b: "#e8392b" }, // (was Retro Rays)
+  { id: "midband", name: "Splatter", price: 8000000, paint: "splatter", a: "#1f3a6e", b: "#e8392b" }, // (was Midnight Band)
+  { id: "tropic", fixed: true, name: "Tropical", price: 17000000, paint: "waves", a: "#ff2e88", b: "#ffd84a" },
+  { id: "stripes", fixed: true, surf: -1, bounce: 0, name: "Stars & Stripes", price: 36000000, paint: "stripes", a: "#c8102e", b: "#ffffff", c: "#1f3a6e" },
+  { id: "goldpro", fixed: true, name: "Gold Pro", price: 80000000, paint: "gold", a: "#151515", b: "#ffd84a" },
+  { id: "neon", fixed: true, name: "Neon Nights", premium: PID("starterpack"), paint: "neon", a: "#0d0d1a", b: "#2ef2ff" },
+  { id: "galaxyb", fixed: true, name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
+  { id: "infernob", fixed: true, name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
 ];
+// ── Player colours: a primary (your bags) and a secondary (the main colour of your painted boards).
+const PALETTE = [["red", "Red", "#e8392b"], ["orange", "Orange", "#ff8a1f"], ["yellow", "Yellow", "#ffd23a"], ["gold", "Gold", "#d4a017"], ["lime", "Lime", "#9bd43c"],
+  ["green", "Green", "#22a95a"], ["teal", "Teal", "#0fb5a5"], ["sky", "Sky", "#36a3ff"], ["navy", "Navy", "#1f3a6e"], ["lavender", "Lavender", "#b9a0ff"],
+  ["purple", "Purple", "#8a4dff"], ["plum", "Plum", "#5a2a86"], ["pink", "Pink", "#ff3d97"], ["beige", "Beige", "#e8d6ad"], ["tan", "Tan", "#c49a68"],
+  ["brown", "Brown", "#7a4a26"], ["black", "Black", "#1d1d24"], ["gray", "Gray", "#7d838e"], ["silver", "Silver", "#c4cad3"], ["white", "White", "#f4f4f6"]];
+// Neighbours on the colour wheel look alike on the board, so a colour's neighbours can't be its partner.
+const NEAR_COLORS = [["red", "orange"], ["red", "pink"], ["orange", "yellow"], ["orange", "gold"], ["yellow", "gold"], ["yellow", "lime"], ["lime", "green"], ["green", "teal"],
+  ["teal", "sky"], ["sky", "navy"], ["navy", "black"], ["navy", "plum"], ["lavender", "purple"], ["lavender", "silver"], ["purple", "plum"], ["purple", "pink"], ["black", "gray"],
+  ["gray", "silver"], ["silver", "white"], ["beige", "white"], ["beige", "tan"], ["tan", "gold"], ["tan", "brown"], ["brown", "black"]];
+const METAL_COLORS = ["gold", "silver"];
+const palHex = id => (PALETTE.find(p => p[0] === id) || PALETTE[0])[2];
+const palName = id => (PALETTE.find(p => p[0] === id) || PALETTE[0])[1];
+const tooClose = (a, b) => a === b || NEAR_COLORS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const validColors = c => !!c && PALETTE.some(p => p[0] === c.p) && PALETTE.some(p => p[0] === c.s) && !tooClose(c.p, c.s);
+function randomScheme(seed) { // a random valid pair (the same pair for the same seed)
+  const r = rng(seed >>> 0), pick = () => PALETTE[Math.floor(r() * PALETTE.length)][0], p = pick();
+  let s = pick(); for (let k = 0; k < 50 && tooClose(p, s); k++) s = pick();
+  return { p, s: tooClose(p, s) ? (tooClose(p, "white") ? "black" : "white") : s };
+}
+const STORE_SEED = Math.floor(Math.random() * 1e9); // the shop's random colours stay put while the app is open
+var boardMine = false; // the shop's "My colours" switch
+// The colours a painted board is drawn in: the ones asked for, else (in the shop) random or yours.
+const boardColors = (d, colors) => colors || (boardMine ? career.colors : randomScheme(STORE_SEED + hashStr(d.id)));
+
 // Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players. About a third
 // are "guest-" plus 10 digits instead (see cpuName), which is what new real players are called until they pick a handle.
 const OPPONENTS = [
@@ -186,7 +213,7 @@ const FEEL = { sticky: { label: "Sticky", slide: 0.86 }, neutral: { label: "Neut
 
 // ───────────────────────── Saved career (this device only)
 const SAVE_KEY = "backyard-cornhole.career.v1";
-const fresh = () => ({ graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
+const fresh = () => ({ colors: { p: "red", s: "navy" }, graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
 // Inside the iPhone app, the native side injects the saved career and stores updates; in a browser, localStorage does.
 // The time used for every timer and daily reward. In the iPhone app this is the app's own trusted clock (network
 // time, carried forward with the phone's uptime), so setting the phone's clock forward doesn't skip a wait.
@@ -231,6 +258,10 @@ function tidyCareer(c) {
   for (const k in c.courtStars) { if (!VENUES.some(v => v.id === k)) delete c.courtStars[k]; else c.courtStars[k] = num(c.courtStars[k]); }
   c.unlocked = c.unlocked.filter(id => VENUES.some(v => v.id === id)); if (!c.unlocked.includes("backyard")) c.unlocked.unshift("backyard");
   c.venue = c.venue < VENUES.length ? c.venue : 0;
+  // the old Racing Checker board was retired: its owners get Stars & Stripes, which took its place in the line-up
+  if (c.boards.includes("racing")) { if (!c.boards.includes("stripes")) c.boards.push("stripes"); if (c.board === "racing") c.board = "stripes"; }
+  if (!validColors(c.colors)) c.colors = { p: "red", s: "navy" };
+  c.colors = { p: c.colors.p, s: c.colors.s };
   const own = (list, all, key, dflt) => { c[list] = c[list].filter(id => all.some(x => x.id === id)); if (!c[list].includes(dflt)) c[list].unshift(dflt); if (!c[list].includes(c[key])) c[key] = dflt; };
   own("bags", BAGS, "bag", "starter"); own("boards", BOARDS, "board", "classic"); own("trails", TRAILS, "trail", "none");
   c.coins = Math.min(c.coins, 999999999); c.caps = Math.min(c.caps, 999999999);
@@ -344,6 +375,14 @@ const isGreen = hex => { const h = hueOf(hex); return h >= 75 && h <= 170; };
 // Team colours: each match gives the two sides a random pair of contrasting colours (never green, which is the points
 // bubble's). Bags keep their own pattern and stats, painted in their side's colour, so the sides never look alike.
 const TEAM_PAIRS = [["#ff4b3a", "#2f86ff"], ["#ff8a1f", "#8a4dff"], ["#ffc93a", "#1f3a6e"], ["#ff2e88", "#0fb5a5"], ["#c8102e", "#0fb5a5"], ["#2f86ff", "#ff8a1f"], ["#8a4dff", "#ffc93a"]];
+// Bag colours for a match: each side's primary. If they clash (the same or too close), the side whose board is in
+// play keeps its primary and the other switches to its secondary (or, if that clashes too, a contrasting colour).
+function matchColors(mine, theirs, myBoard) {
+  let a = mine.p, b = theirs.p;
+  const alt = (c, other) => !tooClose(c.s, other) ? c.s : ["sky", "orange", "purple", "yellow", "pink", "teal", "red", "white"].find(x => !tooClose(x, other));
+  if (tooClose(a, b)) { if (myBoard) b = alt(theirs, a); else a = alt(mine, b); }
+  return [palHex(a), palHex(b)];
+}
 function teamGear() {
   for (const p of [0, 1]) {
     const g = S.gear[p], baseId = g.baseId || g.id, c = S.teamC ? S.teamC[p] : g.c;
@@ -353,7 +392,6 @@ function teamGear() {
 function setTeamColors() {
   teamGear();
   COL.p = [S.gear[0].c, S.gear[1].c];
-  for (const p of [0, 1]) if (isGreen(COL.p[p])) { const o = COL.p[1 - p]; COL.p[p] = Math.abs(hueOf(o) - 270) < 40 ? "#ff8a1f" : "#8a4dff"; }
   COL.pd = COL.p.map(c => shade(c, -0.35));
   COL.pl = COL.p.map(c => shade(c, 0.35));
   for (const p of [0, 1]) {
@@ -411,7 +449,7 @@ function openBagPick() {
 }
 function renderBagPick() { // (the suggested bag is listed first)
   const d = boardById(S.board), cur = bagById(S.gear[0].baseId || S.gear[0].id);
-  const tex = document.createElement("canvas"); tex.width = 96; tex.height = 192; paintBoard(tex.getContext("2d"), 96, 192, d);
+  const tex = document.createElement("canvas"); tex.width = 96; tex.height = 192; paintBoard(tex.getContext("2d"), 96, 192, d, S.colors ? S.colors[S.boardMine ? 0 : 1] : null);
   $("bagPickBody").innerHTML = `<h2>Board check</h2>
     <div class="bpboard"><img src="${tex.toDataURL()}" alt=""><div><b>${esc(d.name)}</b><small>${S.boardMine ? "Your board" : S.online ? esc(S.names[1]) + "'s board" : "Your opponent's board"}</small>
       <div>Surface <i>${SURF_NAMES[d.surf || 0]}</i> <small style="display:inline">(how far bags slide)</small></div><div>Bounce <i>${BOUNCE_NAMES[d.bounce || 0]}</i> <small style="display:inline">(how they land)</small></div></div></div>
@@ -485,6 +523,7 @@ function startMatch(kind, vi, online = null, pick = null) {
     if (online) {
       S.online = { ...online, queue: [], waitT: 0, rematch: { me: false, them: false, setup: null } };
       S.opponent = { name: online.name, live: true, skill: 0, rating: 0, stars: online.stars || 0, avatar: online.avatar || "a0" };
+      S.oppColors = validColors(online.colors) ? online.colors : randomScheme(online.seed + 31);
       S.gear = [bagById(career.bag), bagById(online.bag)];
     } else {
       // a rough patch (3 or more losses in a row): the next opponent comes from the easy end and is a bit weaker for
@@ -499,6 +538,7 @@ function startMatch(kind, vi, online = null, pick = null) {
       S.gear = [bagById(career.bag), RIVAL_BAGS[Math.min(2, Math.floor(vi / 4))]];
     }
     S.names = [myHandle(), S.opponent.name];
+    if (!online) S.oppColors = pick && validColors(pick.colors) ? pick.colors : randomScheme(Math.floor(Math.random() * 1e9));
   } else {
     S.opponent = null;
     const P = S.practice, n = P ? P.names : [];
@@ -517,15 +557,19 @@ function startMatch(kind, vi, online = null, pick = null) {
   const hostBoard = online && online.host ? career.board : oppBoard, guestBoard = online && online.host ? oppBoard : career.board;
   S.board = online ? (online.seed & 1 ? hostBoard : guestBoard) : Math.random() < 0.5 ? career.board : oppBoard;
   if (!online && isBeginner()) S.board = "plain"; // Beginners: the plain board in every match (career and practice)
-  S.boardMine = S.board === career.board;
+  S.boardMine = online ? ((online.seed & 1) === 1) === !!online.host : S.board === career.board; // (live: decided by whose board the seed picked, so both phones agree even on the same board)
   S.world = new World(); S.scores = [0, 0]; S.inning = 1; S.thrown = soloThrown(); S.lost = [[], []]; S.pauses = 0; S.awayDebt = 0; S.awayAt = null; S.leader = online ? online.lead : Math.random() < 0.5 ? 0 : 1;
   if (S.practice && S.practice.players === 1) S.leader = S.player = 0; // solo practice: you always throw S.player = S.leader;
   S.saved = {}; S.lastInning = null; S.history = []; S.winner = null; S.capEnd = null; S.potPaid = false; S.feedback = []; S.lastId = null; S.relT = 99; S.result = null; S.fourBagger = [false, false];
-  { // this match's team colours (live matches: the shared seed picks the pair, the host takes the first colour)
-    const r = online ? rng(online.seed + 17) : Math.random, pair = TEAM_PAIRS[Math.floor(r() * TEAM_PAIRS.length)], swap = online ? !online.host : r() < 0.5;
+  if (kind === "career") { // each side's own colours; if the two primaries clash, the side whose board is in play keeps its primary
+    S.colors = [career.colors, S.oppColors];
+    S.teamC = matchColors(S.colors[0], S.colors[1], S.boardMine);
+  } else { // pass & play and practice: a random contrasting pair, as before
+    const r = Math.random, pair = TEAM_PAIRS[Math.floor(r() * TEAM_PAIRS.length)], swap = r() < 0.5;
     S.teamC = swap ? [pair[1], pair[0]] : [pair[0], pair[1]];
+    S.colors = null;
   }
-  setTeamColors(); showTeamCoolers(S.teamC); clearBagMeshes(); setHoleHalo(0); setBoardDesign(S.board); applyBoardTraits(boardById(S.board)); buildVenue(v.id); newWind(); venueAmbience();
+  setTeamColors(); showTeamCoolers(S.teamC); clearBagMeshes(); setHoleHalo(0); setBoardDesign(S.board, S.colors ? S.colors[S.boardMine ? 0 : 1] : null); applyBoardTraits(boardById(S.board)); buildVenue(v.id); newWind(); venueAmbience();
   S.tut = { dragged: false, thrown: false };
   $("hub").hidden = true; document.body.classList.remove("inhub", "looking");
   showBanner(`${S.kind === "career" && S.leader === 0 ? "You throw" : esc(S.names[S.leader]) + " throws"} first`, S.leader);

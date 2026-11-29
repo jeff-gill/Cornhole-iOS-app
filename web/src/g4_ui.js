@@ -475,7 +475,7 @@ function renderInningBody(body, sheet) {
         const v = S.venue, o = S.opponent, canPay = career.coins >= VENUES[v].fee || houseCovers(v);
         if (canPay && Math.random() < 0.45) {
           S.botRematch = "accepted"; screenMsg(`<b>${esc(S.names[1])}</b> wants a rematch!`);
-          setTimeout(() => { if (S.phase !== "over") return; sheet.hidden = true; startMatch("career", v, null, { name: o.name, avatar: o.avatar, style: o.style }); }, 900);
+          setTimeout(() => { if (S.phase !== "over") return; sheet.hidden = true; startMatch("career", v, null, { name: o.name, avatar: o.avatar, style: o.style, colors: S.oppColors }); }, 900);
         } else { S.botRematch = "declined"; refreshAgain(); screenMsg(`<b>${esc(S.names[1])}</b> has declined the rematch`, 3000); sfx.thud(); }
       }, 2000 + Math.random() * 4000);
       return;
@@ -592,7 +592,7 @@ function renderHub() {
   if (hubVenue < 0) { renderPracticeCard(); return; }
   sceneVenue = hubVenue;
   const v = VENUES[hubVenue], open = venueUnlocked(hubVenue), have = courtStars(hubVenue), full = have >= v.max;
-  buildVenue(v.id); setBoardDesign(isBeginner() ? "plain" : career.board); // the clubhouse shows your own board (Beginners: the plain one)
+  buildVenue(v.id); setBoardDesign(isBeginner() ? "plain" : career.board, career.colors); // the clubhouse shows your own board in your colours (Beginners: the plain one)
   venueAmbience(v.id, Math.round((v.wind[0] + v.wind[1]) / 2));
   const prev = hubVenue ? VENUES[hubVenue - 1] : null;
   const track = `<div class="courtstars"><span>⭐ ${have.toLocaleString()} / ${v.max.toLocaleString()}</span><div class="progress"><i style="width:${Math.min(100, have / v.max * 100)}%"></i></div><span class="muted">${full ? "Complete!" : hubVenue < VENUES.length - 1 ? (VENUES[hubVenue + 1].soon ? "Court " + (hubVenue + 2) + " coming soon" : "to open Court " + (hubVenue + 2)) : "to finish the tour"}</span></div>`;
@@ -697,7 +697,7 @@ let shopTab = "bags";
 function swatch(item, kind) {
   const c = document.createElement("canvas"); c.width = 128; c.height = 128;
   const ctx = c.getContext("2d");
-  if (kind === "bags") paintBag(ctx, 128, 128, item);
+  if (kind === "bags") paintBag(ctx, 128, 128, item.premium ? item : { ...item, c: palHex(boardColors(item).p) }); // (bags: in the shop's colours, like the boards)
   else { ctx.save(); ctx.scale(0.5, 0.5); ctx.translate(64, 0); const tmp = document.createElement("canvas"); tmp.width = 128; tmp.height = 256; paintBoard(tmp.getContext("2d"), 128, 256, item); ctx.drawImage(tmp, 0, 0); ctx.restore(); }
   return c;
 }
@@ -810,6 +810,9 @@ function renderShop() {
     return;
   }
   const items = shopTab === "bags" ? BAGS : BOARDS;
+  // the shop shows painted bags and boards in random colours; this switch shows them in yours
+  list.insertAdjacentHTML("beforeend", `<div class="mycols"><button data-mine="0" class="${boardMine ? "" : "on"}">RANDOM COLORS</button><button data-mine="1" class="${boardMine ? "on" : ""}">🎨 MY COLORS</button></div>`);
+  for (const b of list.querySelectorAll("[data-mine]")) b.onclick = () => { boardMine = b.dataset.mine === "1"; renderShop(); };
   for (const it of items) {
     const owned = (shopTab === "bags" ? career.bags : career.boards).includes(it.id), equipped = (shopTab === "bags" ? career.bag : career.board) === it.id;
     const row = document.createElement("div"); row.className = "item" + (equipped ? " eq" : "");
@@ -832,7 +835,7 @@ function renderShop() {
       btn.disabled = equipped || (!owned && career.coins < cost);
       btn.onclick = () => {
         if (!owned) { career.coins -= cost; (shopTab === "bags" ? career.bags : career.boards).push(it.id); delete career.cards[cardKey(cat, it)]; }
-        if (shopTab === "bags") career.bag = it.id; else { career.board = it.id; setBoardDesign(it.id); }
+        if (shopTab === "bags") career.bag = it.id; else { career.board = it.id; setBoardDesign(it.id, career.colors); }
         save(); renderShop(); renderHub();
       };
     }

@@ -209,10 +209,36 @@ function cansInfoHTML() {
 
 // ── Your profile (tap your avatar): Avatar, Profile (handle and stats) and Settings (volume, haptics, alerts).
 let ptab = "settings";
+// The Colours tab: tap a primary (your bags), then a secondary (your painted boards). Saved as you tap.
+const chipBg = id => METAL_COLORS.includes(id) ? `radial-gradient(circle at 32% 28%, #fff 0, ${palHex(id)} 40%, ${id === "gold" ? "#8a6408" : "#7f8794"} 100%)` : palHex(id);
+function renderColours() {
+  const C = career.colors, el = $("ptabColours");
+  el.innerHTML = `<h2>Your colors</h2>
+    <div class="colprev"><canvas class="cpbag" width="116" height="116"></canvas><canvas class="cpboard" width="92" height="184"></canvas>
+      <div><b>${palName(C.p)} &amp; ${palName(C.s)}</b><small>Your bags, and every painted board you own. Some boards always keep their own look.</small></div></div>
+    <div class="collbl">PRIMARY · YOUR BAGS<i>${palName(C.p)}</i></div><div class="colgrid" id="colP"></div>
+    <div class="collbl">SECONDARY · YOUR BOARDS<i>${palName(C.s)}</i></div><div class="colgrid" id="colS"></div>
+    <div class="colnote">Grayed-out colors are too close to your primary. If an opponent has the same primary, the player whose board is in play keeps theirs and the other switches to their secondary.</div>`;
+  paintBag(el.querySelector(".cpbag").getContext("2d"), 116, 116, { ...bagById(career.bag), c: palHex(C.p) });
+  const bd = boardById(career.board), demo = bd.fixed ? boardById("chev") : bd; // (a fixed board doesn't show your colours: show a painted one)
+  paintBoard(el.querySelector(".cpboard").getContext("2d"), 92, 184, demo, C);
+  for (const [gid, key] of [["colP", "p"], ["colS", "s"]]) for (const [id, name] of PALETTE) {
+    const b = document.createElement("button"); b.className = "colchip" + (C[key] === id ? " on" : ""); b.style.background = chipBg(id); b.title = name; b.setAttribute("aria-label", name);
+    if (key === "s" && tooClose(C.p, id)) b.disabled = true;
+    b.onclick = () => {
+      const n = { ...career.colors, [key]: id };
+      if (key === "p" && tooClose(n.p, n.s)) n.s = PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x) && x === "white") || PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x)); // (a secondary that now clashes moves out of the way)
+      career.colors = n; save(); sfx.tick(); haptic("light"); renderColours();
+      if (S.phase === "hub") setBoardDesign(isBeginner() ? "plain" : career.board, career.colors);
+    };
+    $(gid).appendChild(b);
+  }
+}
 function openAvatars(tab) { if (tab) ptab = tab; renderProfile(); $("avatarSheet").hidden = false; }
 function renderProfile() {
   for (const b of document.querySelectorAll(".ptabs button")) b.classList.toggle("on", b.dataset.ptab === ptab);
-  $("ptabAvatar").hidden = ptab !== "avatar"; $("ptabProfile").hidden = ptab !== "profile"; $("ptabSettings").hidden = ptab !== "settings";
+  $("ptabAvatar").hidden = ptab !== "avatar"; $("ptabProfile").hidden = ptab !== "profile"; $("ptabSettings").hidden = ptab !== "settings"; $("ptabColours").hidden = ptab !== "colours";
+  if (ptab === "colours") { renderColours(); return; }
   if (ptab === "avatar") {
     const grid = $("avatarGrid"); grid.innerHTML = "";
     $("useGcPhoto").hidden = true;

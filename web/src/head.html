@@ -537,7 +537,20 @@ h2 { margin: 0; font-family: var(--font-display); font-size: 32px; text-align: c
 .tabs button .nbadge { top: -6px; right: -4px; min-width: 18px; height: 18px; font-size: 10px; line-height: 14px; padding: 0 4px; }
 .item { position: relative; }
 .item .nbadge.item-badge { top: -8px; right: 8px; height: 22px; line-height: 18px; font-size: 11px; }
-.tabs.ptabs { grid-template-columns: repeat(3, 1fr); }
+.tabs.ptabs { grid-template-columns: repeat(4, 1fr); } .tabs.ptabs button { font-size: 13px; padding-left: 2px; padding-right: 2px; }
+/* Colours: your primary (bags) and secondary (painted boards) */
+.colprev { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.12); border-radius: 16px; padding: 10px 12px; margin-bottom: 4px; }
+.colprev canvas { flex: none; } .colprev .cpbag { width: 58px; height: 58px; border-radius: 12px; box-shadow: 0 4px 0 rgba(0,0,0,.3); } .colprev .cpboard { width: 46px; height: 92px; border-radius: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.colprev b { font-family: var(--font-display); font-weight: 400; font-size: 19px; display: block; } .colprev small { color: var(--ink-dim); font-size: 12px; font-weight: 700; }
+.collbl { margin: 12px 0 6px; font-size: 12px; letter-spacing: .1em; color: var(--ink-dim); display: flex; justify-content: space-between; } .collbl i { font-style: normal; color: var(--gold); letter-spacing: 0; }
+.colgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px 0; justify-items: center; }
+.colchip { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.35); position: relative; padding: 0; }
+.colchip.on { outline: 3px solid var(--gold); outline-offset: 2px; } .colchip.on::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; text-shadow: 0 1px 2px #000; }
+.colchip:disabled { opacity: .2; border-color: #556; }
+.colnote { margin-top: 12px; font-size: 12px; color: var(--ink-dim); font-weight: 700; line-height: 1.35; }
+.mycols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0,0,0,.25); padding: 4px; border-radius: 14px; margin-bottom: 10px; }
+.mycols button { border: 0; background: none; padding: 8px; border-radius: 10px; font-family: var(--font-display); font-size: 15px; color: var(--ink-dim); }
+.mycols button.on { background: #fff; color: var(--deck); }
 .tabs.htabs { grid-template-columns: repeat(3, 1fr); } .tabs.htabs button { font-size: 13px; padding-left: 2px; padding-right: 2px; }
 #useGcPhoto { width: 100%; margin-bottom: 10px; }
 .handlebox { display: grid; gap: 8px; }
@@ -1071,8 +1084,9 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 <div class="overlay" id="bbReveal" hidden><div class="canstage"><div class="canrays" id="bbRays"></div><div class="cantitle" id="bbRevTitle"></div><div class="prize" id="bbRevPrize"></div><div class="bbrevfoot" id="bbRevFoot"></div></div></div>
 <div class="overlay" id="livesSheet" hidden><div class="sheet center" id="livesBody"></div></div>
 <div class="overlay page" id="avatarSheet" hidden><div class="sheet">
-  <div class="tabs ptabs"><button data-ptab="settings" class="on">SETTINGS</button><button data-ptab="avatar">AVATAR</button><button data-ptab="profile">PROFILE</button></div>
+  <div class="tabs ptabs"><button data-ptab="settings" class="on">SETTINGS</button><button data-ptab="avatar">AVATAR</button><button data-ptab="colours">COLORS</button><button data-ptab="profile">PROFILE</button></div>
   <div id="ptabAvatar" hidden><h2>Choose your avatar</h2><button class="btn ghost" id="useGcPhoto" hidden>Use my Game Center picture</button><div class="avgrid" id="avatarGrid"></div></div>
+  <div id="ptabColours" hidden></div>
   <div id="ptabProfile" hidden></div>
   <div id="ptabSettings"></div>
   <button class="btn" id="avatarClose">DONE</button>

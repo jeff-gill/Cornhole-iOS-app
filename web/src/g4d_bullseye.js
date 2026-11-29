@@ -176,7 +176,7 @@ function bbStart(mode, preview = false) {
   S.lastId = null; S.fourBagger = [false, false]; S.result = null; S.winner = null; S.tut = { dragged: true, thrown: false }; S.clock = null; S.pauses = 0; S.awayDebt = 0; S.awayAt = null;
   S.end = null; S.landD = null; S.landPhi = 0;
   targetBoard.visible = false; teamCoolers.visible = false; // the bullseye board stands in for the far board; yours stays at your feet
-  buildVenue(sc.id); setBoardDesign(day.board);
+  buildVenue(sc.id); setBoardDesign(day.board, randomScheme(hashStr("bbcol|" + day.key))); // (today's colours, the same for everyone)
   bbBuildBoard(d, mode, M); bbWeather(w);
   venueAmbience(sc.id, M.wind);
   if (preview) { S.phase = "bbpreview"; bbShowRingLabels(true); showBanner(mode === "hard" ? "Preview · HARDER" : "Preview · EASIER", 0); ui(); return; }

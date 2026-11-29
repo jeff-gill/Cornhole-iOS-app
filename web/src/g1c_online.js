@@ -17,7 +17,7 @@ function freshPick() {
   const recent = (career.recentOpps ||= []), pool = OPPONENTS.filter(n => !recent.includes(n));
   const name = Math.random() < GUEST_SHARE ? guestName() : pool[Math.floor(Math.random() * pool.length)] || OPPONENTS[0];
   if (!name.startsWith("guest-")) { recent.push(name); if (recent.length > 30) recent.shift(); }
-  return { name, avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id, style: CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id };
+  return { name, avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id, style: CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id, colors: randomScheme(Math.floor(Math.random() * 1e9)) };
 }
 function playCourt(vi, confirmed = false) {
   const v = VENUES[vi];
@@ -91,7 +91,7 @@ window.__net = m => {
     if (!search) { postNative("net", JSON.stringify({ op: "leave" })); return; }
     search.host = !!m.host; search.name = String(m.name || "Opponent").slice(0, 24); search.matchedAt = search.t;
     landLive();
-    netSend({ t: "hello", stars: career.stars | 0, board: career.board, bag: career.bag, trail: career.trail, effect: career.effect, avatar: career.avatar === "gc" ? "a0" : career.avatar, handle: myHandle() });
+    netSend({ t: "hello", stars: career.stars | 0, board: career.board, colors: career.colors, bag: career.bag, trail: career.trail, effect: career.effect, avatar: career.avatar === "gc" ? "a0" : career.avatar, handle: myHandle() });
     if (search.host) {
       search.setup = { seed: Math.floor(Math.random() * 2 ** 31), flip: Math.random() < 0.5 ? 1 : -1, lead: Math.random() < 0.5 ? 0 : 1 };
       netSend({ t: "setup", ...search.setup });
@@ -131,7 +131,7 @@ function tryStartOnline() {
   const handle = typeof h.handle === "string" && /^[A-Za-z0-9_.-]{3,24}$/.test(h.handle) && !rudeName(h.handle) ? h.handle : s.name; // their chosen handle
   startMatch("career", s.vi, {
     ...s.setup, name: handle, host: s.host, board: typeof h.board === "string" ? h.board : "classic", stars: Math.max(0, Math.min(1e7, h.stars | 0)),
-    bag: known(BAGS, h.bag, "starter"), trail: known(TRAILS, h.trail, "none"), effect: known(EFFECTS, h.effect, "confetti"), avatar: known(AVATARS, h.avatar, "a0"),
+    colors: h.colors && validColors(h.colors) ? { p: h.colors.p, s: h.colors.s } : null, bag: known(BAGS, h.bag, "starter"), trail: known(TRAILS, h.trail, "none"), effect: known(EFFECTS, h.effect, "confetti"), avatar: known(AVATARS, h.avatar, "a0"),
   });
 }
 function opponentLeft() {
@@ -159,9 +159,9 @@ function tryRematch() {
     netSend({ t: "resetup", ...R.setup });
   }
   if (!R.setup) return;
-  const { name, bag, trail, effect, host, avatar } = O;
+  const { name, bag, trail, effect, host, avatar, colors, board } = O;
   $("inningSheet").hidden = true;
-  startMatch("career", S.venue, { ...R.setup, name, bag, trail, effect, host, avatar });
+  startMatch("career", S.venue, { ...R.setup, name, bag, trail, effect, host, avatar, colors, board });
 }
 function leaveOnline() { if (S.online) { netSend({ t: "quit" }); postNative("net", JSON.stringify({ op: "leave" })); } }
 

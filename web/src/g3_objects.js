@@ -1,6 +1,86 @@
 
 // ───────────────────────── Boards
-function paintBoard(c, w, h, design) {
+// The painted boards, in their owner's colours: P (primary) for the accents, S (secondary) as the main colour.
+// Sizes scale with the canvas (k), so the shop's small pictures match the court's board.
+const lightHex = hx => { const n = parseInt(hx.slice(1), 16), f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255) > 0.42; };
+const mixHex = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), ch = s => Math.round(((A >> s) & 255) + (((B >> s) & 255) - ((A >> s) & 255)) * t); return "#" + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, "0"); };
+function camoField(seed, cell, w, h) { // smooth random noise, for camo blotches
+  const r = rng(seed), gw = Math.ceil(w / cell) + 2, gh = Math.ceil(h / cell) + 2, g = Array.from({ length: gw * gh }, r), sm = t => t * t * (3 - 2 * t);
+  return (x, y) => { const fx = x / cell, fy = y / cell, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy), v = (i, j) => g[(iy + j) * gw + ix + i];
+    return (v(0, 0) * (1 - tx) + v(1, 0) * tx) * (1 - ty) + (v(0, 1) * (1 - tx) + v(1, 1) * tx) * ty; };
+}
+function paintColored(c, w, h, paint, P, S) {
+  const k = w / 512, r = rng(7), contrast = lightHex(S) ? "#1d1d24" : "#f4f4f6";
+  c.fillStyle = S; c.fillRect(0, 0, w, h);
+  if (paint === "band") {
+    const band = (y0, y1) => { c.fillStyle = P; c.beginPath(); c.moveTo(-5, h * y0 + 128 * k); c.lineTo(w + 5, h * y0 - 128 * k); c.lineTo(w + 5, h * y1 - 128 * k); c.lineTo(-5, h * y1 + 128 * k); c.closePath(); c.fill(); };
+    band(0.565, 0.585); band(0.6, 0.76); band(0.775, 0.795);
+  } else if (paint === "fade") {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, S); g.addColorStop(0.45, S); g.addColorStop(1, P); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  } else if (paint === "polka") {
+    c.fillStyle = P; for (let y = 0; y < 12; y++) for (let x = 0; x < 5; x++) { c.beginPath(); c.arc(w * (0.1 + x * 0.2 + (y % 2) * 0.1), h * (0.04 + y * 0.085), w * 0.035, 0, 7); c.fill(); }
+  } else if (paint === "sunburst") {
+    const cx = w / 2, cy = h * 1.02; c.fillStyle = P;
+    for (let q = 0; q < 18; q += 2) { c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, h * 1.2, Math.PI + q * Math.PI / 18, Math.PI + (q + 0.7) * Math.PI / 18); c.closePath(); c.fill(); }
+  } else if (paint === "rough") { // a diagonal checker with torn edges
+    const sq = 118 * k; c.save(); c.translate(w / 2, h / 2); c.rotate(Math.PI / 4); c.fillStyle = P;
+    for (let i = -12; i < 12; i++) for (let j = -12; j < 12; j++) {
+      if ((i + j) & 1) continue;
+      const x = i * sq, y = j * sq, pts = [], edge = (ax, ay, bx, by) => { for (let q = 0; q < 16; q++) { const t = q / 16; pts.push([ax + (bx - ax) * t + (r() - 0.5) * 22 * k, ay + (by - ay) * t + (r() - 0.5) * 22 * k]); } };
+      edge(x, y, x + sq, y); edge(x + sq, y, x + sq, y + sq); edge(x + sq, y + sq, x, y + sq); edge(x, y + sq, x, y);
+      c.beginPath(); pts.forEach((q, n) => n ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill();
+    }
+    c.restore();
+  } else if (paint === "diag") {
+    for (let x = -h; x < w + h; x += 120 * k) { c.lineWidth = 34 * k; c.strokeStyle = P; c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); c.lineWidth = 8 * k; c.strokeStyle = S; c.stroke(); }
+  } else if (paint === "plaid") {
+    c.globalAlpha = 0.55; c.fillStyle = P; for (let q = 0; q < 6; q++) c.fillRect(w * q / 6, 0, w * 0.08, h); for (let q = 0; q < 12; q++) c.fillRect(0, h * q / 12, w, h * 0.035);
+    c.globalAlpha = 0.9; c.fillStyle = contrast; for (let q = 0; q < 6; q++) c.fillRect(w * q / 6 + w * 0.1, 0, w * 0.012, h); c.globalAlpha = 1;
+  } else if (paint === "topo") { // contour lines, like a hiking map
+    c.lineWidth = 7 * k; c.strokeStyle = P;
+    for (const [cx, cy] of [[w * 0.25, h * 0.7], [w * 0.8, h * 0.35], [w * 0.55, h * 0.95]]) for (let q = 1; q < 14; q++) {
+      const R = q * 34 * k; c.beginPath();
+      for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, n = 1 + 0.12 * Math.sin(t * 3 + q * 0.7) + 0.08 * Math.sin(t * 5 + cx / k), x = cx + Math.cos(t) * R * n, y = cy + Math.sin(t) * R * n * 1.1; a ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+  } else if (paint === "camo") { // woodland camo: base, a blend, the primary, and black or white accents
+    const cols = [S, mixHex(S, P, 0.5), P, contrast].map(x => { const n = parseInt(x.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; });
+    const f = [camoField(11, 150 * k, w, h), camoField(12, 60 * k, w, h), camoField(21, 130 * k, w, h), camoField(22, 50 * k, w, h), camoField(31, 110 * k, w, h), camoField(32, 40 * k, w, h)];
+    const img = c.getImageData(0, 0, w, h), d = img.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const n1 = f[0](x, y) * 0.7 + f[1](x, y) * 0.3, n2 = f[2](x, y) * 0.7 + f[3](x, y) * 0.3, n3 = f[4](x, y) * 0.65 + f[5](x, y) * 0.35;
+      let q = 0; if (n1 > 0.48) q = 1; if (n2 > 0.53) q = 2; if (n3 > 0.73) q = 3;
+      const col = cols[q], i = (y * w + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+  } else if (paint === "checker") {
+    const q = w / 6; for (let y = 0; y < 12; y++) for (let x = 0; x < 6; x++) if ((x + y) % 2) { c.fillStyle = P; c.fillRect(x * q, y * q, q, q); }
+  } else if (paint === "chev") {
+    c.lineWidth = 40 * k; c.strokeStyle = P; for (let q = 0; q < 9; q += 2) { const y = h * (0.12 + q * 0.11); c.beginPath(); c.moveTo(0, y + 60 * k); c.lineTo(w / 2, y); c.lineTo(w, y + 60 * k); c.stroke(); }
+  } else if (paint === "waves") {
+    c.strokeStyle = P; c.lineWidth = 16 * k;
+    for (let y = 40 * k; y < h + 40 * k; y += 80 * k) { c.beginPath(); for (let x = 0; x <= w; x += 8 * k) { const yy = y + Math.sin(x / (34 * k)) * 16 * k; x ? c.lineTo(x, yy) : c.moveTo(x, yy); } c.stroke(); }
+  } else if (paint === "target") {
+    for (let R = 900 * k, n = 0; R > 0; R -= 110 * k, n++) { c.fillStyle = n % 2 ? S : P; c.beginPath(); c.arc(w / 2, h * 0.75, R, 0, 7); c.fill(); }
+  } else if (paint === "split") {
+    c.fillStyle = P; c.beginPath(); c.moveTo(0, h * 0.42); c.lineTo(w, h * 0.62); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+    c.strokeStyle = contrast; c.lineWidth = 14 * k; c.beginPath(); c.moveTo(0, h * 0.42); c.lineTo(w, h * 0.62); c.stroke();
+  } else if (paint === "bubbles") {
+    for (let q = 0; q < 46; q++) {
+      const x = r() * w, y = r() * h, rad = (18 + r() ** 1.8 * 120) * k;
+      c.globalAlpha = 0.55 + r() * 0.4; c.fillStyle = q % 3 === 0 ? S : P; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill();
+      c.globalAlpha = 1; c.lineWidth = 6 * k; c.strokeStyle = q % 3 === 0 ? P : S; c.stroke();
+    }
+  } else if (paint === "splatter") {
+    for (let q = 0; q < 14; q++) {
+      const x = r() * w, y = r() * h, R = (30 + r() * 70) * k; c.fillStyle = q % 4 === 3 ? contrast : P; c.beginPath();
+      for (let a = 0; a <= 24; a++) { const t = a / 24 * Math.PI * 2, d = R * (0.7 + r() * 0.5); a ? c.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d) : c.moveTo(x + Math.cos(t) * d, y + Math.sin(t) * d); }
+      c.closePath(); c.fill();
+      for (let n = 0; n < 10; n++) { const t = r() * 7, dd = R * (1.2 + r() * 1.4); c.beginPath(); c.arc(x + Math.cos(t) * dd, y + Math.sin(t) * dd, (3 + r() * 10) * k, 0, 7); c.fill(); }
+    }
+  }
+}
+function paintBoard(c, w, h, design, colors) {
   const r = rng(5), s = w / 2; // pixels per foot
   const g = c.createLinearGradient(0, 0, w, 0);
   g.addColorStop(0, "#f0d29c"); g.addColorStop(0.35, "#e6c086"); g.addColorStop(0.7, "#eecd97"); g.addColorStop(1, "#ddb37a");
@@ -13,10 +93,21 @@ function paintBoard(c, w, h, design) {
     }
   };
   grain(90, "140,90,40", 0.17);
-  const d = design, hx = w / 2, hy = 0.75 * s;
+  const cols = design.fixed || design.paint === "plain" ? null : boardColors(design, colors);
+  const d = cols ? { ...design, a: palHex(cols.p), b: palHex(cols.s) } : design, hx = w / 2, hy = 0.75 * s;
   c.save(); c.globalAlpha = 0.95;
   const band = (y0, y1, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(-5, h * y0 + 0.5 * s); c.lineTo(w + 5, h * y0 - 0.5 * s); c.lineTo(w + 5, h * y1 - 0.5 * s); c.lineTo(-5, h * y1 + 0.5 * s); c.closePath(); c.fill(); };
-  if (d.paint === "band") {
+  if (cols) {
+    paintColored(c, w, h, d.paint, d.a, d.b);
+    if (METAL_COLORS.includes(cols.s) || METAL_COLORS.includes(cols.p)) { // gold and silver get a soft metal sheen
+      const mg = c.createLinearGradient(0, 0, w, h * 0.5);
+      for (let q = 0; q <= 6; q++) mg.addColorStop(q / 6, q % 2 ? "rgba(255,255,255,.22)" : "rgba(255,255,255,0)");
+      c.fillStyle = mg; c.fillRect(0, 0, w, h);
+    }
+  } else if (d.paint === "icon") { // Backyard Classic: natural wood with a red stripe between white pinstripes (the app icon)
+    c.fillStyle = "#ffffff"; c.fillRect(w * 0.27, 0, w * 0.46, h);
+    c.fillStyle = "#d40d0d"; c.fillRect(w * 0.32, 0, w * 0.36, h);
+  } else if (d.paint === "band") {
     band(0.585, 0.6, d.b); band(0.61, 0.76, d.a); band(0.77, 0.785, d.b);
   } else if (d.paint === "stripes") {
     const top = h * 0.42, n = 7, sh = (h - top) / n;
@@ -88,14 +179,18 @@ const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc93a, roughness: 0
 const frameModelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 frameModelMat.color = frameMat.color; // shares the design colour set in setBoardDesign
 let boardDesignId = "";
-function setBoardDesign(id) {
-  if (id === boardDesignId) return;
-  boardDesignId = id;
-  const d = boardById(id), tex = canvasTex(512, 1024, (c, w, h) => paintBoard(c, w, h, d));
+// The board on the court, in its owner's colours (colors: { p, s }; fixed boards ignore them).
+function setBoardDesign(id, colors) {
+  const d = boardById(id), cols = d.fixed || d.paint === "plain" ? null : colors || career.colors, key = id + (cols ? "|" + cols.p + "|" + cols.s : "");
+  if (key === boardDesignId) return;
+  boardDesignId = key;
+  const tex = canvasTex(512, 1024, (c, w, h) => paintBoard(c, w, h, d, cols));
   tex.repeat.set(0.5, 0.25); tex.offset.set(0.5, 0);
   if (boardTopMat.map) boardTopMat.map.dispose();
   boardTopMat.map = tex; boardTopMat.needsUpdate = true;
-  frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b);
+  if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(palHex(cols.p)); } // the sides: main colour, with a primary pinstripe
+  else if (d.paint === "icon") { frameMat.color.set("#c99a5c"); stripeMat.color.set("#d40d0d"); } // (natural wood sides, red pinstripe)
+  else { frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b); }
 }
 function makeBoard() {
   const g = new THREE.Group(), tilt = new THREE.Group();
