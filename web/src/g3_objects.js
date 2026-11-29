@@ -304,7 +304,7 @@ function rebuildGuides() {
   shownPlan = S.planVersion; shownPhase = S.phase;
   for (const o of [zoneMesh, zoneLine, slideLine, pushLine, ghostA, ghostB, arcLine]) disposeGuide(o);
   zoneMesh = zoneLine = slideLine = pushLine = ghostA = ghostB = arcLine = null;
-  const visible = S.plan && ["aiming", "throw", "cpu"].includes(S.phase);
+  const visible = S.plan && ["aiming", "throw", "cpu", "remote"].includes(S.phase);
   finishMarker.visible = !!(visible && S.end);
   landingMarker.visible = !!(visible && S.landing);
   if (!visible) return;

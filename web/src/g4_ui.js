@@ -10,7 +10,8 @@ function camMode() {
   if (S.phase === "hub") return "intro";
   if (S.phase === "aiming") return "aim";
   if (S.phase === "throw") return "throw";
-  if (S.phase === "cpu" || S.phase === "remote") return "throw"; // the opponent's throw: the same view as yours
+  if (S.phase === "cpu") return S.pull.active || S.cpuT >= (S.cpuPace ? S.cpuPace.wind : 0) ? "throw" : "aim"; // the opponent picking its spot, then its throw: the same views as yours
+  if (S.phase === "remote") return S.pull.active ? "throw" : "aim";
   if (S.phase === "flight") {
     const b = S.world.bags.find(x => x.id === S.lastId);
     if (b && b.state === "flying" && b.y < FY - 7) return "follow";
@@ -467,9 +468,16 @@ function renderInningBody(body, sheet) {
   if ($("againBtn")) $("againBtn").onclick = () => {
     if ((S.online && S.online.gone) || S.botRematch === "declined") { goHome(); return; } // no rematch: back to the clubhouse, like Return Home
     if (S.online) { wantRematch(); return; }
-    if (S.kind === "career" && !S.botRematch) { // a CPU opponent mulls it over, then says no
-      S.botRematch = "asking"; refreshAgain(); screenMsg(`Asking <b>${esc(S.names[1])}</b> for a rematch…`);
-      setTimeout(() => { if (S.phase === "over" && S.botRematch === "asking") { S.botRematch = "declined"; refreshAgain(); screenMsg(`<b>${esc(S.names[1])}</b> has declined the rematch`, 3000); sfx.thud(); } }, 2000 + Math.random() * 3000);
+    if (S.kind === "career" && !S.botRematch) { // a computer opponent mulls it over, then says yes or no, like a person
+      S.botRematch = "asking"; refreshAgain(); screenMsg(`Waiting for <b>${esc(S.names[1])}</b>…`);
+      setTimeout(() => {
+        if (S.phase !== "over" || S.botRematch !== "asking") return;
+        const v = S.venue, o = S.opponent, canPay = career.coins >= VENUES[v].fee || houseCovers(v);
+        if (canPay && Math.random() < 0.45) {
+          S.botRematch = "accepted"; screenMsg(`<b>${esc(S.names[1])}</b> wants a rematch!`);
+          setTimeout(() => { if (S.phase !== "over") return; sheet.hidden = true; startMatch("career", v, null, { name: o.name, avatar: o.avatar, style: o.style }); }, 900);
+        } else { S.botRematch = "declined"; refreshAgain(); screenMsg(`<b>${esc(S.names[1])}</b> has declined the rematch`, 3000); sfx.thud(); }
+      }, 2000 + Math.random() * 4000);
       return;
     }
     sheet.hidden = true; const k = S.kind, v = S.venue; openHub();
@@ -989,17 +997,20 @@ function step(now) {
   if (S.phase === "throw") { const was = S.pull.active; updatePull(dt); updateHUD(); if (was !== S.pull.active || (S.pull.active && !career.tutorialDone)) renderCoach(); }
   else if (S.phase === "cpu") {
     S.cpuT += dt;
-    if (!S.cpuPlan && S.cpuT > 0.6) cpuTurn();
+    const P = S.cpuPace || (S.cpuPace = cpuPace());
+    if (!S.cpuPlan && S.cpuT > P.think) cpuTurn();
+    if (S.cpuAim) cpuAimStep();
     // The computer's wind-up runs the very same pull as yours (same ring fill, same steady arrow sweep): it pulls
     // to its power, then lets go as the arrow sweeps past the direction it picked.
-    let go = S.cpuT > 6 && S.ideal; // a safety net; it normally lets go well before this
-    if (S.cpuT > 0.9 && S.ideal && S.cpuErr) {
-      const e = S.cpuErr, p = S.pull, k = clamp((S.cpuT - 0.9) / 0.8, 0, 1);
+    const w = S.cpuT - P.wind;
+    let go = w > 6 && S.ideal; // a safety net; it normally lets go well before this
+    if (w > 0 && !S.cpuAim && S.ideal && S.cpuErr) {
+      const e = S.cpuErr, p = S.pull, k = clamp(w / 0.8, 0, 1);
       p.active = true;
       p.raw = clamp(POWER_TARGET + e.pow * 0.5, 0.1, 1.25) * (1 - (1 - k) ** 3);
       const lim = p.fill > 1 ? 1.3 : 1, aim = clamp(e.dir, -lim * 0.98, lim * 0.98), before = p.swing - aim;
       updatePull(dt);
-      if (k >= 1 && S.cpuT > 2 && Math.sign(p.swing - aim) !== Math.sign(before)) { p.swing = aim; go = true; }
+      if (k >= 1 && w > 1.1 && Math.sign(p.swing - aim) !== Math.sign(before)) { p.swing = aim; go = true; }
     }
     if (go) {
       const e = S.cpuErr || { dir: gauss(S.opponent.skill), pow: gauss(S.opponent.skill) };
@@ -1052,7 +1063,7 @@ function step(now) {
 // Notices when a match has stopped moving: a bag that never lands, a throw clock that stopped counting, a CPU that
 // never throws, or the game loop dying. Then it ends the match and refunds it (refundMatch) rather than leave you stuck.
 const inMatch = () => S.kind && !["hub", "over", "paused"].includes(S.phase) && $("hub").hidden;
-const STALL = { flight: 15, cpu: 14, clock: 6 };
+const STALL = { flight: 15, cpu: 30, clock: 6 }; // (a computer turn takes up to 20 seconds of the clock)
 const watch = { phase: null, since: 0, clock: null, clockAt: 0 };
 document.addEventListener("visibilitychange", () => { lastFrameAt = performance.now(); watch.phase = null; watch.clock = null; }); // back from the background: start counting afresh
 setInterval(() => {

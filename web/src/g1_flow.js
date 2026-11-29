@@ -328,7 +328,7 @@ const isRemote = p => !!S.online && p === 1; // the live opponent's throws arriv
 const canEdit = () => S.phase === "aiming" && !isCPU(S.player) && !isRemote(S.player);
 // Throw clock: career and online turns (not Pass & Play, not the tutorial match) must throw within this many seconds.
 const THROW_TIME = 25;
-const timedTurn = () => (S.kind === "career" && career.tutorialDone || S.kind === "bullseye") && !isCPU(S.player) && !isRemote(S.player);
+const timedTurn = () => S.kind === "career" && career.tutorialDone || S.kind === "bullseye"; // (an opponent's turn shows the clock too)
 const BB_THROW_TIME = 30; // Bullseye Bags: 30 seconds for the throw
 const venue = () => VENUES[S.venue];
 const POWER_TARGET = 0.75;
@@ -571,8 +571,9 @@ function beginTurn() {
   S.cpuPlan = null;
   setGear(S.player);
   S.clock = timedTurn() ? (S.kind === "bullseye" ? BB_THROW_TIME : THROW_TIME) : null;
-  if (isCPU(S.player)) { S.landing = S.end = S.ideal = S.prev = S.plan = null; S.planVersion++; S.cpuT = 0; S.cpuErr = null; S.pull = { active: false, startY: 0, fill: 0, raw: 0, phase: 0, swing: 0 }; S.phase = "cpu"; }
-  else if (isRemote(S.player)) { S.landing = S.end = S.ideal = S.prev = S.plan = null; S.planVersion++; S.online.waitT = 0; S.phase = "remote"; }
+  if (S.online) S.online.sentAim = S.online.sentPull = undefined; // (a live match: this turn's aim and pull get shared afresh)
+  if (isCPU(S.player)) { S.landing = S.end = S.ideal = S.prev = S.plan = null; S.planVersion++; S.cpuT = 0; S.cpuErr = null; S.cpuAim = null; S.cpuPace = cpuPace(); S.pull = { active: false, startY: 0, fill: 0, raw: 0, phase: 0, swing: 0 }; S.phase = "cpu"; }
+  else if (isRemote(S.player)) { S.landing = S.end = S.ideal = S.prev = S.plan = null; S.planVersion++; S.online.waitT = 0; S.pull = { active: false, startY: 0, fill: 0, raw: 0, phase: 0, swing: 0 }; S.phase = "remote"; }
   else {
     const s = S.saved[S.player]; S.end = s ? s[0] : null; S.landD = s ? s[1] : null; S.landPhi = s ? s[2] : 0; S.stick = !!(s && s[3]);
     S.phase = "aiming"; refreshPlan();
@@ -643,7 +644,7 @@ function releaseBag(e) {
 }
 // The live opponent's throw, exactly as their phone threw it.
 function remoteThrow(m) {
-  setGear(1); S.player = 1; S.online.waitT = 0;
+  setGear(1); S.player = 1; S.online.waitT = 0; S.pull.active = false; fireAim();
   S.world.seed(m.seed);
   S.feedback = m.feedback || []; S.overdrive = !!m.overdrive; S.perfect = !!m.perfect;
   launchBag(m.actual);
@@ -831,5 +832,29 @@ function cpuTurn() {
     S.end = { x: clamp(S.end.x - 0.5 * a.x * tt * tt * read, -1.8, 1.8), y: clamp(S.end.y - 0.5 * a.y * tt * tt * read, FY + 0.2, BY + 0.25) };
     refreshPlan();
   }
+  // its first tap lands a little off its plan, with the ring at a different spot; then it adjusts (see cpuAimStep)
+  const to = { end: { ...S.end }, D: S.landD, phi: S.landPhi };
+  const off = rand(0.25, 0.7), oa = rand(0, Math.PI * 2);
+  S.end = { x: clamp(to.end.x + Math.cos(oa) * off, -1.8, 1.8), y: clamp(to.end.y + Math.sin(oa) * off, FY + 0.2, BY + 0.25) };
+  S.landD = Math.max(0, to.D + rand(-0.8, 0.8)); S.landPhi = rand(-0.25, 0.25);
+  refreshPlan();
+  S.cpuAim = { from: { end: { ...S.end }, D: S.landD, phi: S.landPhi }, to, t0: S.cpuT, dur: S.cpuPace.aim, last: -1 };
   ui();
+}
+// How long the computer takes over a throw: anywhere from 3 to 20 seconds of the clock, mostly on the quicker side,
+// split into a look at the board, picking and adjusting its spot, then the wind-up.
+function cpuPace() {
+  const total = 3 + 17 * Math.random() ** 1.6, wind = Math.max(1.4, total - 2.6); // (the wind-up takes about 2 seconds)
+  const aim = Math.min(wind - 0.9, 0.9 + Math.random() * 2.2), think = Math.max(0.5, wind - aim - (0.2 + Math.random() * 0.5));
+  return { think, aim: Math.max(0.4, wind - think - 0.2), wind };
+}
+function cpuAimStep() {
+  const A = S.cpuAim, k = clamp((S.cpuT - A.t0) / A.dur, 0, 1);
+  if (k < 1 && S.cpuT - A.last < 0.1) return; // (a drag updates about ten times a second, like a finger)
+  A.last = S.cpuT;
+  const ease = t => t * t * (3 - 2 * t), ke = ease(clamp(k / 0.45, 0, 1)), kr = ease(clamp((k - 0.3) / 0.7, 0, 1));
+  S.end = { x: lerp(A.from.end.x, A.to.end.x, ke), y: lerp(A.from.end.y, A.to.end.y, ke) };
+  S.landD = lerp(A.from.D, A.to.D, kr); S.landPhi = lerp(A.from.phi, A.to.phi, kr);
+  refreshPlan();
+  if (k >= 1) S.cpuAim = null;
 }

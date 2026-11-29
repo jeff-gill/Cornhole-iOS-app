@@ -130,7 +130,7 @@ let aimFireT = 0, aimWedgeZone = -1;
 const wedgeTilt = new THREE.Group(); aimBase.add(wedgeTilt);
 function updateAimRig(dt) {
   ownBoard.visible = S.phase === "hub"; // (no board between the throwers during a match)
-  const throwing = (S.phase === "throw" || (S.phase === "cpu" && S.cpuT > 0.9 && S.cpuErr)) && S.ideal; // yours, or the computer's wind-up
+  const throwing = (S.phase === "throw" || ((S.phase === "cpu" || S.phase === "remote") && S.pull.active)) && S.ideal; // yours, or the opponent's wind-up
   if (!throwing && aimFireT <= 0) { aimRig.visible = false; return; }
   aimRig.visible = true;
   const L = lv(), p = S.pull, fill = throwing ? p.fill : Math.max(p.fill, 0.2), band = L.powZone * 0.5;
