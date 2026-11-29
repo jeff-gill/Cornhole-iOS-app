@@ -321,8 +321,8 @@ function groupFor(entries, me, season, title) {
 // phone (from the season and title), and their points build up over the month.
 const BOT_FILL = [100, 50];
 const BOT_FIRST = ["Sam", "Jess", "Rico", "Maya", "Dale", "Tess", "Bo", "Lena", "Gus", "Ivy", "Hank", "Kit", "Moe", "Nia", "Ray", "Pip", "Cal", "Dot", "Jax", "Flo"];
-const BOT_LAST = ["Slider", "Airmail", "Blocker", "Woody", "Swish", "Kernel", "Duck", "Drop", "Hooks", "Push"];
-// A player-style handle, the same on every phone for the same hash: e.g. "IvyDrop42", "rico_push", "CalHooks7".
+const BOT_LAST = ["Miller", "Reed", "Hayes", "Cole", "Brooks", "Grant", "Shaw", "Lane", "Fox", "Wells"];
+// A player-style handle, the same on every phone for the same hash: e.g. "IvyReed42", "rico_hayes", "ColeCal7".
 function botHandle(h) {
   const a = BOT_FIRST[h % 20], b = BOT_LAST[(h >>> 8) % 10], n = (h >>> 12) % 100, style = (h >>> 20) % 3;
   return style === 0 ? `${a}${b}${n}` : style === 1 ? `${a.toLowerCase()}_${b.toLowerCase()}` : `${b}${a}${n % 10}`;

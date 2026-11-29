@@ -1826,16 +1826,16 @@ const BOARDS = [
   { id: "galaxyb", name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
   { id: "infernob", name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
 ];
-// Computer opponents go by player-style handles.
-const OPPONENTS = ["SliderSam22", "airmail_annie", "BagBoss_Bob", "TailgateTina", "SandyShores7", "BigEarl88", "HoopsHannah", "the_professor",
-  "LeftyLou", "SwishRod", "Cornelius_9", "FourBagFran", "KernelKing", "WoodyBoards", "BlockerBetty", "dirtbag_dave", "CornStar21",
-  "PushShotPete", "AceHoleAmy", "Sir_Slides", "DropZoneDan", "Bagzilla", "HoleyMoly", "CornDog_77", "TossBoss", "ringer_rae",
-  "BackyardBeast", "Kernel_Kate", "SlideRule", "LuckyLobs", "CornFlake_5", "ThrowdownTom",
-  // 32 more, so early players don't keep meeting the same faces
-  "BeanBagBarb", "PlywoodPaul", "HoleInOneHal", "SlidingSue", "CornerPocketKyle", "BagsByBecca", "TossUpTerry", "RingTossRita",
-  "Woody_Wagner", "AirmailAl", "SliceAndDice_Di", "BullseyeBen", "FrontRowFiona", "LongShotLarry", "CorntopCarla", "DeadDropDeb",
-  "StickyFingersSam", "ThirtyFootTed", "GoldenTossGina", "SpinCycleSid", "BackboardBree", "PitchPerfectPam", "LaneLegendLou", "BlueRibbonBo",
-  "SunnySlider", "CornCobCoach", "NeatNudgeNed", "HighArcHarper", "LuckyLaceyLu", "TopShelfTori", "QuietStormQuin", "BagSlingerBo"
+// Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players; a few are
+// "guest-" plus 10 digits, which is what new real players are called until they pick a handle.
+const OPPONENTS = [
+  "jake_m", "Sarah.K", "tyler88", "mbrooks", "Danny_R", "kaylee21", "JHernandez", "chris.t", "Nate_W", "emily_r7",
+  "Marcus34", "jenn.c", "Bryce_L", "ashleyw", "Rob_D", "kmarie", "Devon12", "lauren.b", "Trey_H", "nicole_s",
+  "Evan_P", "bri.anne", "CodyJ", "megan_04", "Luis_G", "rachel.m", "Drew_T", "taylor_k9", "Andre_W", "holly.d",
+  "Mike_S", "jordan.p", "Ryan2009", "sam.ortiz", "Kevin_N", "abby_l", "Zach91", "Jasmine_R", "Tony.G", "kristen5",
+  "Eli_B", "maddie.h", "DerekF", "olivia_c", "Grant_77", "becca.j", "Hector_M", "lily_t", "Owen.R", "paige22",
+  "Wes_K", "danielle.s", "Caleb_J", "vanessa_a", "Ian_M", "katie.w", "Jose_R3", "morgan_e", "Blake_T", "erin.c",
+  "Shawn_D", "gabby_m", "guest-4821930576", "guest-7305618244", "guest-2196045873", "guest-9054372618", "guest-6618203947", "guest-3482917065", "guest-5730294186", "guest-8169530472"
 ];
 const FEEL = { sticky: { label: "Sticky", slide: 0.86 }, neutral: { label: "Neutral", slide: 1 }, fast: { label: "Fast", slide: 1.14 } };
 
@@ -3203,8 +3203,8 @@ function groupFor(entries, me, season, title) {
 // phone (from the season and title), and their points build up over the month.
 const BOT_FILL = [100, 50];
 const BOT_FIRST = ["Sam", "Jess", "Rico", "Maya", "Dale", "Tess", "Bo", "Lena", "Gus", "Ivy", "Hank", "Kit", "Moe", "Nia", "Ray", "Pip", "Cal", "Dot", "Jax", "Flo"];
-const BOT_LAST = ["Slider", "Airmail", "Blocker", "Woody", "Swish", "Kernel", "Duck", "Drop", "Hooks", "Push"];
-// A player-style handle, the same on every phone for the same hash: e.g. "IvyDrop42", "rico_push", "CalHooks7".
+const BOT_LAST = ["Miller", "Reed", "Hayes", "Cole", "Brooks", "Grant", "Shaw", "Lane", "Fox", "Wells"];
+// A player-style handle, the same on every phone for the same hash: e.g. "IvyReed42", "rico_hayes", "ColeCal7".
 function botHandle(h) {
   const a = BOT_FIRST[h % 20], b = BOT_LAST[(h >>> 8) % 10], n = (h >>> 12) % 100, style = (h >>> 20) % 3;
   return style === 0 ? `${a}${b}${n}` : style === 1 ? `${a.toLowerCase()}_${b.toLowerCase()}` : `${b}${a}${n % 10}`;
@@ -3421,7 +3421,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795930282`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795970321`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -4935,7 +4935,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795930282`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795970321`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -4946,7 +4946,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795930282`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795970321`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);

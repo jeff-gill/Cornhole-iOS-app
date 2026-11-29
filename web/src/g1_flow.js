@@ -168,16 +168,16 @@ const BOARDS = [
   { id: "galaxyb", name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
   { id: "infernob", name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
 ];
-// Computer opponents go by player-style handles.
-const OPPONENTS = ["SliderSam22", "airmail_annie", "BagBoss_Bob", "TailgateTina", "SandyShores7", "BigEarl88", "HoopsHannah", "the_professor",
-  "LeftyLou", "SwishRod", "Cornelius_9", "FourBagFran", "KernelKing", "WoodyBoards", "BlockerBetty", "dirtbag_dave", "CornStar21",
-  "PushShotPete", "AceHoleAmy", "Sir_Slides", "DropZoneDan", "Bagzilla", "HoleyMoly", "CornDog_77", "TossBoss", "ringer_rae",
-  "BackyardBeast", "Kernel_Kate", "SlideRule", "LuckyLobs", "CornFlake_5", "ThrowdownTom",
-  // 32 more, so early players don't keep meeting the same faces
-  "BeanBagBarb", "PlywoodPaul", "HoleInOneHal", "SlidingSue", "CornerPocketKyle", "BagsByBecca", "TossUpTerry", "RingTossRita",
-  "Woody_Wagner", "AirmailAl", "SliceAndDice_Di", "BullseyeBen", "FrontRowFiona", "LongShotLarry", "CorntopCarla", "DeadDropDeb",
-  "StickyFingersSam", "ThirtyFootTed", "GoldenTossGina", "SpinCycleSid", "BackboardBree", "PitchPerfectPam", "LaneLegendLou", "BlueRibbonBo",
-  "SunnySlider", "CornCobCoach", "NeatNudgeNed", "HighArcHarper", "LuckyLaceyLu", "TopShelfTori", "QuietStormQuin", "BagSlingerBo"
+// Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players; a few are
+// "guest-" plus 10 digits, which is what new real players are called until they pick a handle.
+const OPPONENTS = [
+  "jake_m", "Sarah.K", "tyler88", "mbrooks", "Danny_R", "kaylee21", "JHernandez", "chris.t", "Nate_W", "emily_r7",
+  "Marcus34", "jenn.c", "Bryce_L", "ashleyw", "Rob_D", "kmarie", "Devon12", "lauren.b", "Trey_H", "nicole_s",
+  "Evan_P", "bri.anne", "CodyJ", "megan_04", "Luis_G", "rachel.m", "Drew_T", "taylor_k9", "Andre_W", "holly.d",
+  "Mike_S", "jordan.p", "Ryan2009", "sam.ortiz", "Kevin_N", "abby_l", "Zach91", "Jasmine_R", "Tony.G", "kristen5",
+  "Eli_B", "maddie.h", "DerekF", "olivia_c", "Grant_77", "becca.j", "Hector_M", "lily_t", "Owen.R", "paige22",
+  "Wes_K", "danielle.s", "Caleb_J", "vanessa_a", "Ian_M", "katie.w", "Jose_R3", "morgan_e", "Blake_T", "erin.c",
+  "Shawn_D", "gabby_m", "guest-4821930576", "guest-7305618244", "guest-2196045873", "guest-9054372618", "guest-6618203947", "guest-3482917065", "guest-5730294186", "guest-8169530472"
 ];
 const FEEL = { sticky: { label: "Sticky", slide: 0.86 }, neutral: { label: "Neutral", slide: 1 }, fast: { label: "Fast", slide: 1.14 } };
 
