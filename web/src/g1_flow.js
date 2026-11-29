@@ -848,10 +848,12 @@ function cpuTurn() {
   S.cpuAim = { from: { end: { ...S.end }, D: S.landD, phi: S.landPhi, landing: S.landing && { ...S.landing } }, to, t0: S.cpuT, dur: S.cpuPace.aim, last: -1 };
   ui();
 }
-// How long the computer takes over a throw: 2.5 to 9 seconds of the clock, mostly 4 or 5,
+// How long the computer takes over a throw: usually 1 to 5 seconds of aiming plus its wind-up, never over 15 in all,
 // split into a look at the board, picking and adjusting its spot, then the wind-up.
 function cpuPace() {
-  const total = 2.5 + 6.5 * Math.random() ** 1.5, wind = Math.max(1.2, total - 2.2); // (the wind-up takes about 2 seconds)
+  // aiming (looking, then placing its markers) usually takes 1 to 5 seconds; now and then (1 in 7) it takes longer,
+  // but the whole turn, with its wind-up of about 2 seconds, is never more than 15 seconds
+  const aimTime = Math.random() < 1 / 7 ? 5 + Math.random() * 7.5 : 1 + 4 * Math.random() ** 1.3, wind = Math.max(1.2, aimTime);
   const aim = Math.min(wind - 0.6, 0.7 + Math.random() * 1.1), think = Math.max(0.3, wind - aim - (0.1 + Math.random() * 0.3));
   return { think, aim: Math.max(0.4, wind - think - 0.2), wind };
 }
