@@ -82,6 +82,13 @@ function paintColored(c, w, h, paint, P, S) {
     }
   }
 }
+// The colour around a board's hole: a painted board's secondary, else what the design shows just beside the hole.
+function holeColor(c, d, cols, hx, hy, s) {
+  if (cols) return d.b;
+  const px = c.getImageData(Math.round(hx + (HR + 0.05) * s), Math.round(hy), 1, 1).data;
+  return `rgb(${px[0]},${px[1]},${px[2]})`;
+}
+let lastHoleColor = "#c89a62";
 function paintBoard(c, w, h, design, colors) {
   const r = rng(5), s = w / 2; // pixels per foot
   const g = c.createLinearGradient(0, 0, w, 0);
@@ -166,8 +173,9 @@ function paintBoard(c, w, h, design, colors) {
     c.strokeStyle = d.b; c.lineWidth = 5; for (let k = -h; k < w + h; k += 90) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + h * 0.5, h * 0.5); c.stroke(); }
   }
   c.strokeStyle = d.a === "#151515" ? d.b : d.a; c.lineWidth = 0.04 * s; c.strokeRect(0.1 * s, 0.1 * s, w - 0.2 * s, h - 0.2 * s);
-  c.strokeStyle = d.b === "#ffffff" ? "#ffc93a" : d.b; c.lineWidth = 0.06 * s; c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.stroke();
-  c.strokeStyle = d.a; c.lineWidth = 0.03 * s; c.beginPath(); c.arc(hx, hy, (HR + 0.17) * s, 0, 7); c.stroke();
+  // round the hole: a full circle in the board's background colour (painted boards: your secondary; the others: the
+  // colour the design has right beside the hole), so the hole looks cut cleanly into the board
+  c.globalAlpha = 1; c.fillStyle = lastHoleColor = holeColor(c, d, cols, hx, hy, s); c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.fill();
   c.restore();
   if (!["gold", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
   // keep the hole area readable on busy designs
@@ -177,6 +185,7 @@ function paintBoard(c, w, h, design, colors) {
 }
 const boardTopMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
 const frameMat = new THREE.MeshStandardMaterial({ color: 0x1f3a6e, roughness: 0.55 });
+const holeEdgeMat = new THREE.MeshStandardMaterial({ color: 0xc89a62, roughness: 0.7 }); // the top's cut edges, the hole's inside wall among them
 const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc93a, roughness: 0.4 });
 const frameModelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 frameModelMat.color = frameMat.color; // shares the design colour set in setBoardDesign
@@ -191,6 +200,8 @@ function setBoardDesign(id, colors) {
   if (boardTopMat.map) boardTopMat.map.dispose();
   boardTopMat.map = tex; boardTopMat.needsUpdate = true;
   if (typeof toonState !== "undefined" && toonState && toonState.cache.has(boardTopMat)) toonSync(toonState.cache.get(boardTopMat), boardTopMat); // (the cartoon copy gets the new paint at once)
+  holeEdgeMat.color.set(lastHoleColor); // (the hole's inside wall, in the colour round the hole: paintBoard just set it)
+  if (typeof toonState !== "undefined" && toonState && toonState.cache.has(holeEdgeMat)) toonSync(toonState.cache.get(holeEdgeMat), holeEdgeMat);
   if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(boardAccent(cols.p)); } // the sides: main colour, with a primary pinstripe
   else if (d.paint === "icon") { frameMat.color.set("#c99a5c"); stripeMat.color.set("#d40d0d"); } // (natural wood sides, red pinstripe)
   else { frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b); }
@@ -204,7 +215,7 @@ function makeBoard() {
   const hole = new THREE.Path(); hole.absarc(0, HOLE.y - FY, HR, 0, Math.PI * 2, true); shape.holes.push(hole);
   const topGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 2, curveSegments: 48 });
   topGeo.rotateX(-Math.PI / 2);
-  const top = new THREE.Mesh(topGeo, [boardTopMat, new THREE.MeshStandardMaterial({ color: 0xc89a62, roughness: 0.7 })]);
+  const top = new THREE.Mesh(topGeo, [boardTopMat, holeEdgeMat]);
   top.castShadow = true; top.receiveShadow = true; tilt.add(top);
   const L = BY - FY;
   for (const [geo, x, z] of [[new THREE.BoxGeometry(0.08, 0.3, L), HW - 0.04, -L / 2], [new THREE.BoxGeometry(0.08, 0.3, L), -HW + 0.04, -L / 2],
@@ -342,41 +353,19 @@ const guides = new THREE.Group(); scene.add(guides);
 const lift = 0.012;
 const surfaceAt = p => surf(p) + lift;
 function flatOnBoard(obj, p) { obj.position.copy(W(p.x, p.y, surfaceAt(p))); obj.rotation.set(-Math.PI / 2 + (onBoard(p) ? SLOPE : 0), 0, 0); }
-// The aiming targets: neon green (finish) and neon yellow (landing), colours no board can be painted in, each with a
-// dark ring and a thin white halo so they show on any board, light or dark.
+// The aiming targets: neon green (finish) and neon yellow (landing), the same shape (a ring with a dot in the middle),
+// each with one thin dark outline so it still shows on a board painted the same colour.
 const NEON_G = 0x13b822, NEON_Y = 0xd8c400; // (picked to come out vivid after the colour grading: brighter values wash out)
-const markerRing = (inner, outer, color) => {
-  const halo = new THREE.Mesh(new THREE.RingGeometry(inner - 0.045, outer + 0.045, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
-  const dark = new THREE.Mesh(new THREE.RingGeometry(inner - 0.025, outer + 0.025, 48), new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.85, depthWrite: false }));
-  const ring = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 48), new THREE.MeshBasicMaterial({ color }));
-  dark.position.z = 0.001; ring.position.z = 0.002;
-  return [halo, dark, ring];
-};
-const finishMarker = new THREE.Group();
-{
-  finishMarker.add(...markerRing(0.17, 0.24, NEON_G));
-  const dotHalo = new THREE.Mesh(new THREE.CircleGeometry(0.1, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
-  const dotDark = new THREE.Mesh(new THREE.CircleGeometry(0.08, 24), new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.85, depthWrite: false }));
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), new THREE.MeshBasicMaterial({ color: NEON_G }));
-  dotDark.position.z = 0.001; dot.position.z = 0.002; finishMarker.add(dotHalo, dotDark, dot);
+function makeTarget(color) {
+  const g = new THREE.Group(), edge = 0.014, dark = () => new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.9, depthWrite: false });
+  const add = (geo, mat, order) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = order; mat.transparent = true; g.add(m); };
+  add(new THREE.RingGeometry(0.17 - edge, 0.24 + edge, 48), dark(), 5);
+  add(new THREE.CircleGeometry(0.06 + edge, 24), dark(), 5);
+  add(new THREE.RingGeometry(0.17, 0.24, 48), new THREE.MeshBasicMaterial({ color }), 6);
+  add(new THREE.CircleGeometry(0.06, 24), new THREE.MeshBasicMaterial({ color }), 6);
+  return g;
 }
-const landingMarker = new THREE.Group();
-{
-  landingMarker.add(...markerRing(0.22, 0.29, NEON_Y));
-  for (let k = 0; k < 4; k++) {
-    const a = k * Math.PI / 2;
-    for (const [w, h, col, z, op] of [[0.17, 0.08, 0xffffff, 0, 0.85], [0.15, 0.06, 0x0a1426, 0.001, 0.85], [0.12, 0.035, NEON_Y, 0.002, 1]]) {
-      const t = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, transparent: op < 1, opacity: op, depthWrite: false }));
-      t.position.set(Math.cos(a) * 0.38, Math.sin(a) * 0.38, z); t.rotation.z = a; landingMarker.add(t);
-    }
-  }
-}
-// draw order: white halo, then the dark ring, then the neon on top (all in the see-through pass, so the order holds)
-for (const m of [finishMarker, landingMarker]) m.traverse(o => {
-  if (!o.isMesh) return;
-  const c = o.material.color.getHex();
-  o.renderOrder = c === 0xffffff ? 5 : c === 0x0a1426 ? 6 : 7; o.material.transparent = true;
-});
+const finishMarker = makeTarget(NEON_G), landingMarker = makeTarget(NEON_Y);
 scene.add(finishMarker, landingMarker);
 const dotTex = canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
 let zoneMesh = null, zoneLine = null, slideLine = null, pushLine = null, ghostA = null, ghostB = null, arcLine = null;
