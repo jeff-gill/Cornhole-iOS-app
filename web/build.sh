@@ -12,7 +12,8 @@ sed_esc() { printf '%s' "$1" | sed -e 's/[\\|&]/\\&/g'; }
 FIRST="${GAME_NAME%% *}"; REST="${GAME_NAME#"$FIRST"}"; REST="${REST# }"
 TITLE_HTML="$FIRST${REST:+ <span>$REST</span>}" # first word white, the rest gold
 BUILD_ID="$(date +%s)" # changes every build (the preview refills its test cans on a new build)
-brand() { sed -e "s|__BUILD_ID__|$BUILD_ID|g" -e "s|__GAME_NAME__|$(sed_esc "$GAME_NAME")|g" -e "s|__GAME_TAGLINE__|$(sed_esc "$GAME_TAGLINE")|g" -e "s|__GAME_STUDIO__|$(sed_esc "$GAME_STUDIO")|g" -e "s|__GAME_TITLE_HTML__|$(sed_esc "$TITLE_HTML")|g"; }
+BUILD_NUM="$(grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*' Cornhole.xcodeproj/project.pbxproj | grep -o '[0-9]*$')" # shown in Settings, so testers can tell which build they have
+brand() { sed -e "s|__BUILD_ID__|$BUILD_ID|g" -e "s|__BUILD_NUM__|$BUILD_NUM|g" -e "s|__GAME_NAME__|$(sed_esc "$GAME_NAME")|g" -e "s|__GAME_TAGLINE__|$(sed_esc "$GAME_TAGLINE")|g" -e "s|__GAME_STUDIO__|$(sed_esc "$GAME_STUDIO")|g" -e "s|__GAME_TITLE_HTML__|$(sed_esc "$TITLE_HTML")|g"; }
 
 # The iPhone app's display name (under the icon) comes from the same place.
 sed -i.bak -e "s|INFOPLIST_KEY_CFBundleDisplayName = .*;|INFOPLIST_KEY_CFBundleDisplayName = \"$(sed_esc "$GAME_NAME")\";|" Cornhole.xcodeproj/project.pbxproj && rm -f Cornhole.xcodeproj/project.pbxproj.bak
