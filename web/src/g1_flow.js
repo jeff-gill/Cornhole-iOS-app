@@ -62,25 +62,25 @@ const BAGS = [
   { id: "zigzag", name: "Zigzag", price: 4600, acc: 3, ctrl: 2, spin: 2, feel: "fast", c: "#0fb5a5", pattern: "zigzag" },
   { id: "twotone", name: "Two-Tone", price: 10000, acc: 3, ctrl: 3, spin: 2, feel: "neutral", c: "#8a3ffc", pattern: "split" },
   { id: "bullseye", name: "Bullseye", price: 22000, acc: 3, ctrl: 2, spin: 3, feel: "neutral", c: "#e8392b", pattern: "target" },
-  { id: "slick", name: "Slick Rick", price: 46000, acc: 3, ctrl: 3, spin: 3, feel: "fast", c: "#a24bff", pattern: "chevron" },
-  { id: "sticky", name: "Sticky Fingers", price: 100000, acc: 3, ctrl: 4, spin: 3, feel: "sticky", c: "#2fbf71", pattern: "dots" },
+  { id: "slick", name: "Slick Rick", price: 46000, acc: 3, ctrl: 3, spin: 3, feel: "fast", c: "#a24bff", pattern: "racing" },
+  { id: "sticky", name: "Sticky Fingers", price: 100000, acc: 3, ctrl: 4, spin: 3, feel: "sticky", c: "#2fbf71", pattern: "honeycomb" },
   { id: "diamond", name: "Diamond Back", price: 220000, acc: 4, ctrl: 3, spin: 3, feel: "neutral", c: "#1f3a6e", pattern: "diamond" },
   { id: "twister", name: "Twister", price: 460000, acc: 3, ctrl: 3, spin: 5, feel: "neutral", c: "#00b8c8", pattern: "swirl" },
   { id: "thunder", name: "Thunder", price: 1000000, acc: 4, ctrl: 4, spin: 3, feel: "fast", c: "#f2b705", pattern: "bolt" },
-  { id: "royal", name: "Royal", price: 2200000, acc: 4, ctrl: 4, spin: 4, feel: "neutral", c: "#6a2c91", pattern: "diamond" },
-  { id: "laser", name: "Laser", price: 4600000, acc: 5, ctrl: 4, spin: 3, feel: "fast", c: "#ff2e88", pattern: "bolt" },
-  { id: "midnight", name: "Midnight", price: 10000000, acc: 4, ctrl: 5, spin: 4, feel: "sticky", c: "#14214a", pattern: "star" },
-  { id: "champion", name: "Champion", price: 22000000, acc: 5, ctrl: 4, spin: 5, feel: "neutral", c: "#c8102e", pattern: "star" },
-  { id: "platinum", name: "Platinum", price: 46000000, acc: 5, ctrl: 5, spin: 4, feel: "neutral", c: "#9aa4b2", pattern: "diamond" },
+  { id: "royal", name: "Royal", price: 2200000, acc: 4, ctrl: 4, spin: 4, feel: "neutral", c: "#6a2c91", pattern: "crown" },
+  { id: "laser", name: "Laser", price: 4600000, acc: 5, ctrl: 4, spin: 3, feel: "fast", c: "#ff2e88", pattern: "beams" },
+  { id: "midnight", name: "Midnight", price: 10000000, acc: 4, ctrl: 5, spin: 4, feel: "sticky", c: "#14214a", pattern: "starfield" },
+  { id: "champion", name: "Champion", price: 22000000, acc: 5, ctrl: 4, spin: 5, feel: "neutral", c: "#c8102e", pattern: "laurel" },
+  { id: "platinum", name: "Platinum", price: 46000000, acc: 5, ctrl: 5, spin: 4, feel: "neutral", c: "#9aa4b2", pattern: "pinstripe" },
   { id: "gold", name: "Gold Standard", price: 100000000, acc: 5, ctrl: 5, spin: 5, feel: "neutral", c: "#f2b705", pattern: "star" },
 ];
 // Premium items come only from the Store (real money). Exclusive looks; stats are good but never better than the
 // best coin bag, so nobody can buy wins.
 const PID = s => "com.lawnchairgames.cornhole." + s;
 BAGS.push(
-  { id: "firecracker", name: "Firecracker", premium: PID("starterpack"), acc: 3, ctrl: 3, spin: 3, feel: "fast", c: "#e8392b", pattern: "flame" },
+  { id: "firecracker", name: "Firecracker", premium: PID("starterpack"), acc: 3, ctrl: 3, spin: 3, feel: "fast", c: "#e8392b", pattern: "fireworks" },
   { id: "galaxy", name: "Galaxy", premium: PID("set.galaxy"), acc: 4, ctrl: 4, spin: 4, feel: "neutral", c: "#5b3bd6", pattern: "galaxy" },
-  { id: "holeinone", name: "Hole-in-One", premium: "bullseye", acc: 4, ctrl: 4, spin: 3, feel: "neutral", c: "#ffc93a", pattern: "target" }, // won only on Hole-in-One Sunday (Bullseye Bags)
+  { id: "holeinone", name: "Hole-in-One", premium: "bullseye", acc: 4, ctrl: 4, spin: 3, feel: "neutral", c: "#2fbf71", pattern: "flag" }, // won only on Hole-in-One Sunday (Bullseye Bags)
   { id: "inferno", name: "Inferno", premium: PID("set.inferno"), acc: 4, ctrl: 4, spin: 4, feel: "fast", c: "#ff5a00", pattern: "flame" },
 );
 // Store products (prices are placeholders until the App Store reports the real, local ones).
@@ -384,10 +384,14 @@ function matchColors(mine, theirs, myBoard) {
   if (tooClose(a, b)) { if (myBoard) b = alt(theirs, a); else a = alt(mine, b); }
   return [palHex(a), palHex(b)];
 }
+// A bag in a player's colours: the primary, with the pattern and stitching in the secondary (exclusive bags keep their look).
+const bagInColors = (bag, cols) => bag.premium || !cols ? bag : { ...bag, c: palHex(cols.p), c2: palHex(cols.s) };
 function teamGear() {
   for (const p of [0, 1]) {
-    const g = S.gear[p], baseId = g.baseId || g.id, c = S.teamC ? S.teamC[p] : g.c;
-    S.gear[p] = { ...g, c, id: baseId + "~" + c, baseId };
+    const g = S.gear[p], baseId = g.baseId || g.id, c = S.teamC ? S.teamC[p] : g.c, cols = S.colors && S.colors[p];
+    // the pattern takes the other of the player's two colours (their primary if a clash moved their bags to the secondary)
+    const c2 = cols && !g.premium ? (c === palHex(cols.p) ? palHex(cols.s) : palHex(cols.p)) : undefined;
+    S.gear[p] = { ...g, c, c2, id: baseId + "~" + c + (c2 ? "~" + c2 : ""), baseId };
   }
 }
 function setTeamColors() {
@@ -463,7 +467,7 @@ function renderBagPick() { // (the suggested bag is listed first)
     ${S.pickReady ? `<div class="waitopp">⏳ Waiting for opponent…</div>` : ""}
     <button class="btn green" id="bagPickGo" ${S.pickReady ? "disabled" : ""}>${S.pickReady ? "WAITING…" : S.online ? `READY · ${Math.ceil(S.pickT)}` : `PLAY · ${Math.ceil(S.pickT)}`}</button>`;
   for (const c of $("bagPickBody").querySelectorAll(".bpbag")) {
-    paintBag(c.querySelector("canvas").getContext("2d"), 72, 72, { ...bagById(c.dataset.bag), c: S.teamC ? S.teamC[0] : bagById(c.dataset.bag).c });
+    paintBag(c.querySelector("canvas").getContext("2d"), 72, 72, { ...bagById(c.dataset.bag), c: S.teamC ? S.teamC[0] : bagById(c.dataset.bag).c, c2: S.gear && S.gear[0] && !bagById(c.dataset.bag).premium ? S.gear[0].c2 : undefined });
     c.onclick = () => { S.gear[0] = bagById(c.dataset.bag); career.bag = c.dataset.bag; save(); setTeamColors(); renderScore(); if (S.online) netSend({ t: "bag", bag: c.dataset.bag }); renderBagPick(); };
   }
   $("bagPickGo").onclick = () => { if (!S.online) closeBagPick(); else { S.pickReady = true; renderBagPick(); } };

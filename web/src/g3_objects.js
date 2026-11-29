@@ -11,7 +11,42 @@ function camoField(seed, cell, w, h) { // smooth random noise, for camo blotches
 }
 // On a board, the primary is toned down (darker, a little greyer) so your bright bags always stand out from it.
 const boardAccent = id => { const hx = mixHex(palHex(id), "#808080", 0.15); return id === "black" ? "#3a3a44" : mixHex(hx, "#000000", lightHex(hx) ? 0.32 : 0.26); };
+// Half the painted designs leave the plywood showing: your secondary is still the main colour, the primary the accent.
+const WOOD_PAINTS = ["band", "polka", "sunburst", "diag", "topo", "chev", "target", "split"];
+function paintOnWood(c, w, h, paint, P, S) {
+  const k = w / 512;
+  if (paint === "band") { // a wide band across the board, edged with thin primary stripes
+    const band = (y0, y1, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(-5, h * y0 + 128 * k); c.lineTo(w + 5, h * y0 - 128 * k); c.lineTo(w + 5, h * y1 - 128 * k); c.lineTo(-5, h * y1 + 128 * k); c.closePath(); c.fill(); };
+    band(0.5, 0.52, P); band(0.54, 0.8, S); band(0.82, 0.84, P);
+  } else if (paint === "polka") { // big dots with small ones between
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 5; x++) {
+      const cx = w * (0.1 + x * 0.2 + (y % 2) * 0.1), cy = h * (0.04 + y * 0.085);
+      c.fillStyle = S; c.beginPath(); c.arc(cx, cy, w * 0.055, 0, 7); c.fill();
+      c.fillStyle = P; c.beginPath(); c.arc(cx + w * 0.1, cy, w * 0.018, 0, 7); c.fill();
+    }
+  } else if (paint === "sunburst") { // rays rising from a sun at the front edge
+    const cx = w / 2, cy = h * 1.02; c.fillStyle = S;
+    for (let q = 0; q < 18; q += 2) { c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, h * 1.2, Math.PI + q * Math.PI / 18, Math.PI + (q + 1.1) * Math.PI / 18); c.closePath(); c.fill(); }
+    c.fillStyle = P; c.beginPath(); c.arc(cx, cy, w * 0.32, Math.PI, 0); c.fill();
+  } else if (paint === "diag") { // wide diagonal stripes with a primary line down each
+    for (let x = -h; x < w + h; x += 150 * k) { c.lineWidth = 60 * k; c.strokeStyle = S; c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); c.lineWidth = 8 * k; c.strokeStyle = P; c.stroke(); }
+  } else if (paint === "topo") { // contour lines burned into the wood, every fourth in the primary
+    for (const [cx, cy] of [[w * 0.25, h * 0.7], [w * 0.8, h * 0.35], [w * 0.55, h * 0.95]]) for (let q = 1; q < 14; q++) {
+      const R = q * 34 * k; c.lineWidth = (q % 4 ? 9 : 6) * k; c.strokeStyle = q % 4 ? S : P; c.beginPath();
+      for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, n = 1 + 0.12 * Math.sin(t * 3 + q * 0.7) + 0.08 * Math.sin(t * 5 + cx / k), x = cx + Math.cos(t) * R * n, y = cy + Math.sin(t) * R * n * 1.1; a ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+  } else if (paint === "chev") { // bold chevrons with a primary inlay
+    for (let q = 0; q < 9; q += 2) { const y = h * (0.12 + q * 0.11); for (const [lw, col] of [[56, S], [10, P]]) { c.lineWidth = lw * k; c.strokeStyle = col; c.beginPath(); c.moveTo(0, y + 60 * k); c.lineTo(w / 2, y); c.lineTo(w, y + 60 * k); c.stroke(); } }
+  } else if (paint === "target") { // a target painted on the front half, wood round it
+    for (let R = 460 * k, n = 0; R > 0; R -= 92 * k, n++) { c.fillStyle = n % 2 ? P : S; c.beginPath(); c.arc(w / 2, h * 0.72, R, 0, 7); c.fill(); }
+  } else if (paint === "split") { // wood above a slanted line, the secondary below
+    c.fillStyle = S; c.beginPath(); c.moveTo(0, h * 0.42); c.lineTo(w, h * 0.62); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+    c.strokeStyle = P; c.lineWidth = 16 * k; c.beginPath(); c.moveTo(0, h * 0.42); c.lineTo(w, h * 0.62); c.stroke();
+  }
+}
 function paintColored(c, w, h, paint, P, S) {
+  if (WOOD_PAINTS.includes(paint)) return paintOnWood(c, w, h, paint, P, S);
   const k = w / 512, r = rng(7), contrast = lightHex(S) ? "#1d1d24" : "#f4f4f6";
   c.fillStyle = S; c.fillRect(0, 0, w, h);
   if (paint === "band") {
@@ -172,9 +207,9 @@ function paintBoard(c, w, h, design, colors) {
     c.strokeStyle = d.b; c.lineWidth = 5; for (let k = -h; k < w + h; k += 90) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + h * 0.5, h * 0.5); c.stroke(); }
   }
   c.strokeStyle = d.a === "#151515" ? d.b : d.a; c.lineWidth = 0.04 * s; c.strokeRect(0.1 * s, 0.1 * s, w - 0.2 * s, h - 0.2 * s);
-  // round the hole: a full circle in the board's background colour (painted boards: your secondary; the others: the
+  // round the hole: a full circle in the board's background colour (not on the designs that show wood) (painted boards: your secondary; the others: the
   // colour the design has right beside the hole), so the hole looks cut cleanly into the board
-  c.globalAlpha = 1; c.fillStyle = holeColor(c, d, cols, hx, hy, s); c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.fill();
+  if (!(cols && WOOD_PAINTS.includes(d.paint))) { c.globalAlpha = 1; c.fillStyle = holeColor(c, d, cols, hx, hy, s); c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.fill(); } // (wood designs: just the hole in the wood)
   c.restore();
   if (!["gold", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
   // keep the hole area readable on busy designs
@@ -263,29 +298,32 @@ const targetBoard = makeBoard(); targetBoard.position.z = -FY; scene.add(targetB
 const ownBoard = makeBoard(); ownBoard.rotation.y = Math.PI; scene.add(ownBoard);
 
 // ───────────────────────── Bags
+// A bag: its main colour (bag.c, your primary) with the pattern and stitching in a second colour (bag.c2, your
+// secondary); the Store's exclusive bags keep their own look.
 function paintBag(c, w, h, bag) {
-  const base = bag.c, light = shade(base, 0.35), dark = shade(base, -0.4);
+  const base = bag.c, light = shade(base, 0.35), dark = shade(base, -0.4), A = bag.c2 || "rgba(255,255,255,.85)";
   const g = c.createRadialGradient(w * 0.38, h * 0.35, 10, w / 2, h / 2, w * 0.75);
   g.addColorStop(0, light); g.addColorStop(0.55, base); g.addColorStop(1, dark);
   c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.save(); c.fillStyle = "rgba(255,255,255,.85)"; c.strokeStyle = "rgba(255,255,255,.85)";
+  const star = (x, y, R, rIn) => { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? rIn : R; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  c.save(); c.fillStyle = A; c.strokeStyle = A;
   if (bag.pattern === "stripe") { c.fillRect(0, h * 0.42, w, h * 0.16); c.fillStyle = dark; c.fillRect(0, h * 0.47, w, h * 0.06); }
   else if (bag.pattern === "dots") { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { c.beginPath(); c.arc(w * (0.2 + x * 0.2), h * (0.2 + y * 0.2), w * 0.04, 0, 7); c.fill(); } }
   else if (bag.pattern === "chevron") { c.lineWidth = w * 0.07; for (const y of [0.35, 0.6]) { c.beginPath(); c.moveTo(w * 0.15, h * (y + 0.12)); c.lineTo(w * 0.5, h * y); c.lineTo(w * 0.85, h * (y + 0.12)); c.stroke(); } }
   else if (bag.pattern === "swirl") { c.lineWidth = w * 0.05; c.beginPath(); for (let a = 0; a < 14; a += 0.1) { const rr = a * w * 0.025; const x = w / 2 + Math.cos(a) * rr, y = h / 2 + Math.sin(a) * rr; a ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
   else if (bag.pattern === "bolt") { c.beginPath(); c.moveTo(w * 0.58, h * 0.12); c.lineTo(w * 0.3, h * 0.55); c.lineTo(w * 0.5, h * 0.55); c.lineTo(w * 0.4, h * 0.88); c.lineTo(w * 0.72, h * 0.42); c.lineTo(w * 0.52, h * 0.42); c.closePath(); c.fill(); }
   else if (bag.pattern === "plaid") {
-    c.globalAlpha = 0.35; for (let k = 0; k < 4; k++) { c.fillRect(w * (0.1 + k * 0.25), 0, w * 0.1, h); c.fillRect(0, h * (0.1 + k * 0.25), w, h * 0.1); } c.globalAlpha = 1;
-    c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(w * (0.15 + k * 0.25), 0); c.lineTo(w * (0.15 + k * 0.25), h); c.stroke(); }
+    c.globalAlpha = 0.45; for (let k = 0; k < 4; k++) { c.fillRect(w * (0.1 + k * 0.25), 0, w * 0.1, h); c.fillRect(0, h * (0.1 + k * 0.25), w, h * 0.1); } c.globalAlpha = 1;
+    c.lineWidth = Math.max(1, w * 0.015); for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(w * (0.15 + k * 0.25), 0); c.lineTo(w * (0.15 + k * 0.25), h); c.stroke(); }
   }
   else if (bag.pattern === "camo") {
-    for (const [x, y, r0, col] of [[0.2, 0.3, 0.18, "#3d5229"], [0.65, 0.25, 0.2, "#8a7a4a"], [0.45, 0.65, 0.22, "#2b3a1e"], [0.85, 0.75, 0.16, "#8a7a4a"], [0.15, 0.8, 0.15, "#3d5229"]]) {
-      c.fillStyle = col; c.beginPath(); c.ellipse(w * x, h * y, w * r0, h * r0 * 0.7, x * 3, 0, 7); c.fill(); }
+    const cam = bag.c2 ? [mixHex(base, bag.c2, 0.5), bag.c2, shade(base, -0.45), mixHex(base, bag.c2, 0.5), shade(base, -0.45)] : ["#3d5229", "#8a7a4a", "#2b3a1e", "#8a7a4a", "#3d5229"];
+    [[0.2, 0.3, 0.18], [0.65, 0.25, 0.2], [0.45, 0.65, 0.22], [0.85, 0.75, 0.16], [0.15, 0.8, 0.15]].forEach(([x, y, r0], i) => { c.fillStyle = cam[i]; c.beginPath(); c.ellipse(w * x, h * y, w * r0, h * r0 * 0.7, x * 3, 0, 7); c.fill(); });
   }
   else if (bag.pattern === "zigzag") { c.lineWidth = w * 0.06; for (const y of [0.35, 0.6]) { c.beginPath(); for (let k = 0; k <= 8; k++) c.lineTo(w * k / 8, h * y + (k % 2 ? -h * 0.07 : h * 0.07)); c.stroke(); } }
-  else if (bag.pattern === "split") { c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.moveTo(w, 0); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill(); c.fillStyle = base; c.globalAlpha = 0.25; c.fill(); c.globalAlpha = 1; }
-  else if (bag.pattern === "target") { for (const [r0, col] of [[0.34, "rgba(255,255,255,.9)"], [0.24, base], [0.13, "rgba(255,255,255,.9)"], [0.05, base]]) { c.fillStyle = col; c.beginPath(); c.arc(w / 2, h / 2, w * r0, 0, 7); c.fill(); } }
-  else if (bag.pattern === "diamond") { c.lineWidth = 2; for (let k = -2; k < 6; k++) { c.beginPath(); c.moveTo(w * k / 4, 0); c.lineTo(w * k / 4 + w, h); c.stroke(); c.beginPath(); c.moveTo(w * k / 4 + w, 0); c.lineTo(w * k / 4, h); c.stroke(); } }
+  else if (bag.pattern === "split") { c.beginPath(); c.moveTo(w, 0); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill(); }
+  else if (bag.pattern === "target") { for (const [r0, col] of [[0.34, A], [0.24, base], [0.13, A], [0.05, base]]) { c.fillStyle = col; c.beginPath(); c.arc(w / 2, h / 2, w * r0, 0, 7); c.fill(); } }
+  else if (bag.pattern === "diamond") { c.lineWidth = Math.max(2, w * 0.02); for (let k = -2; k < 6; k++) { c.beginPath(); c.moveTo(w * k / 4, 0); c.lineTo(w * k / 4 + w, h); c.stroke(); c.beginPath(); c.moveTo(w * k / 4 + w, 0); c.lineTo(w * k / 4, h); c.stroke(); } }
   else if (bag.pattern === "flame") {
     const fl = (x, hgt, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - w * 0.12, h); c.quadraticCurveTo(x - w * 0.16, h - hgt * 0.5, x, h - hgt); c.quadraticCurveTo(x + w * 0.16, h - hgt * 0.5, x + w * 0.12, h); c.fill(); };
     for (const [x, k] of [[0.15, 0.55], [0.38, 0.8], [0.62, 0.65], [0.85, 0.75]]) { fl(w * x, h * k, "#ffb21a"); fl(w * x, h * k * 0.6, "#fff27a"); }
@@ -296,11 +334,52 @@ function paintBag(c, w, h, bag) {
     c.fillStyle = "#fff"; for (let k = 0; k < 40; k++) { const r0 = ((k * 97) % 13) / 13; c.globalAlpha = 0.5 + r0 * 0.5; c.beginPath(); c.arc(((k * 53) % 100) / 100 * w, ((k * 31) % 100) / 100 * h, 1 + r0 * 2.2, 0, 7); c.fill(); }
     c.globalAlpha = 1;
   }
-  else if (bag.pattern === "star") { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? w * 0.13 : w * 0.3; c.lineTo(w / 2 + Math.cos(a) * rr, h / 2 + Math.sin(a) * rr); } c.closePath(); c.fill(); }
+  else if (bag.pattern === "star") star(w / 2, h / 2, w * 0.3, w * 0.13);
+  else if (bag.pattern === "racing") { for (const x of [0.33, 0.57]) c.fillRect(w * x, 0, w * 0.1, h); } // two racing stripes, end to end
+  else if (bag.pattern === "honeycomb") { // hexagon cells
+    const R = w * 0.09; c.lineWidth = Math.max(2, w * 0.022);
+    for (let row = -1; row < 8; row++) for (let col = -1; col < 7; col++) {
+      const x = col * R * 1.75 + (row % 2 ? R * 0.87 : 0), y = row * R * 1.5; c.beginPath();
+      for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; c.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } c.closePath(); c.stroke();
+    }
+  }
+  else if (bag.pattern === "crown") {
+    c.beginPath(); c.moveTo(w * 0.25, h * 0.66); c.lineTo(w * 0.22, h * 0.34); c.lineTo(w * 0.37, h * 0.5); c.lineTo(w * 0.5, h * 0.28); c.lineTo(w * 0.63, h * 0.5); c.lineTo(w * 0.78, h * 0.34); c.lineTo(w * 0.75, h * 0.66); c.closePath(); c.fill();
+    c.fillRect(w * 0.25, h * 0.69, w * 0.5, h * 0.07);
+    c.fillStyle = base; for (const x of [0.37, 0.5, 0.63]) { c.beginPath(); c.arc(w * x, h * 0.59, w * 0.035, 0, 7); c.fill(); }
+  }
+  else if (bag.pattern === "pinstripe") { c.lineWidth = Math.max(1.5, w * 0.014); for (let x = w * 0.08; x < w; x += w * 0.105) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } }
+  else if (bag.pattern === "beams") { // crossed laser beams from the corners
+    c.lineWidth = w * 0.03; c.lineCap = "round";
+    for (const [x0, y0, x1, y1] of [[0, 0.15, 1, 0.75], [0, 0.85, 1, 0.25], [0.2, 0, 0.8, 1]]) { c.beginPath(); c.moveTo(w * x0, h * y0); c.lineTo(w * x1, h * y1); c.stroke(); }
+  }
+  else if (bag.pattern === "laurel") { // a laurel wreath round a small star
+    for (const side of [-1, 1]) for (let k = 0; k < 6; k++) {
+      const a = Math.PI / 2 + side * (0.35 + k * 0.38), x = w / 2 + Math.cos(a) * w * 0.3, y = h * 0.52 + Math.sin(a) * h * 0.3;
+      c.beginPath(); c.ellipse(x, y, w * 0.07, w * 0.032, a + Math.PI / 2 * side, 0, 7); c.fill();
+    }
+    star(w / 2, h * 0.5, w * 0.13, w * 0.055);
+  }
+  else if (bag.pattern === "starfield") { // a night sky: a crescent moon and little stars
+    c.beginPath(); c.arc(w * 0.68, h * 0.32, w * 0.15, 0, 7); c.fill(); c.fillStyle = base; c.beginPath(); c.arc(w * 0.62, h * 0.27, w * 0.13, 0, 7); c.fill(); c.fillStyle = A;
+    for (const [x, y, s0] of [[0.2, 0.22, 0.06], [0.32, 0.6, 0.045], [0.18, 0.8, 0.05], [0.55, 0.72, 0.06], [0.8, 0.82, 0.045], [0.45, 0.4, 0.035]]) star(w * x, h * y, w * s0, w * s0 * 0.42);
+  }
+  else if (bag.pattern === "fireworks") { // bursts of sparks
+    c.lineCap = "round";
+    for (const [x, y, R, col] of [[0.32, 0.34, 0.2, "#ffd84a"], [0.7, 0.62, 0.22, "#ffffff"], [0.3, 0.78, 0.12, "#7fd8ff"]]) {
+      c.strokeStyle = col; c.lineWidth = w * 0.025;
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; c.beginPath(); c.moveTo(w * x + Math.cos(a) * w * R * 0.35, h * y + Math.sin(a) * w * R * 0.35); c.lineTo(w * x + Math.cos(a) * w * R, h * y + Math.sin(a) * w * R); c.stroke(); }
+    }
+  }
+  else if (bag.pattern === "flag") { // a golf hole and flag
+    c.fillStyle = "rgba(0,0,0,.55)"; c.beginPath(); c.ellipse(w * 0.5, h * 0.78, w * 0.17, h * 0.06, 0, 0, 7); c.fill();
+    c.fillStyle = "#ffffff"; c.fillRect(w * 0.48, h * 0.2, w * 0.04, h * 0.58);
+    c.fillStyle = "#e8392b"; c.beginPath(); c.moveTo(w * 0.52, h * 0.2); c.lineTo(w * 0.8, h * 0.3); c.lineTo(w * 0.52, h * 0.4); c.closePath(); c.fill();
+  }
   c.restore();
   c.strokeStyle = "rgba(255,255,255,.07)"; c.lineWidth = 1;
   for (let k = -w; k < w; k += 4) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + w, h); c.stroke(); c.beginPath(); c.moveTo(k + w, 0); c.lineTo(k, h); c.stroke(); }
-  c.setLineDash([7, 6]); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 3;
+  c.setLineDash([7 * w / 128, 6 * w / 128]); c.strokeStyle = bag.c2 || "rgba(255,255,255,.75)"; c.lineWidth = 3 * w / 128;
   c.strokeRect(w * 0.1, h * 0.1, w * 0.8, h * 0.8); c.setLineDash([]);
   c.strokeStyle = "rgba(0,0,0,.42)"; c.lineWidth = w * 0.045; c.strokeRect(w * 0.0225, h * 0.0225, w * 0.955, h * 0.955); // a dark edge, so a bag reads on any board
 }

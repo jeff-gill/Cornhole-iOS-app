@@ -231,7 +231,7 @@ function renderColours() {
     <div class="collbl">SECONDARY · YOUR BOARDS<i>${chosen ? palName(C.s) : ""}</i></div><div class="colgrid" id="colS"></div>
     ${chosen ? `<button class="btn ghost" id="colRandom" style="width:100%;margin-top:12px">🎲 Back to random colors</button>` : ""}
     <div class="colnote">Grayed-out colors are too close to your primary. If an opponent has the same primary, the player whose board is in play keeps theirs and the other switches to their secondary.</div>`;
-  paintBag(el.querySelector(".cpbag").getContext("2d"), 116, 116, { ...bagById(career.bag), c: palHex(C.p) });
+  paintBag(el.querySelector(".cpbag").getContext("2d"), 116, 116, bagInColors(bagById(career.bag), C));
   const bd = boardById(career.board), demo = bd.fixed ? boardById("chev") : bd; // (a fixed board doesn't show your colours: show a painted one)
   paintBoard(el.querySelector(".cpboard").getContext("2d"), 92, 184, demo, C);
   for (const [gid, key] of [["colP", "p"], ["colS", "s"]]) for (const [id, name] of PALETTE) {

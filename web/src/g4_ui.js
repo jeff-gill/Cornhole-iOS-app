@@ -698,7 +698,7 @@ let shopTab = "bags";
 function swatch(item, kind) {
   const c = document.createElement("canvas"); c.width = 128; c.height = 128;
   const ctx = c.getContext("2d");
-  if (kind === "bags") paintBag(ctx, 128, 128, item.premium ? item : { ...item, c: palHex(boardColors(item).p) }); // (bags: in the shop's colours, like the boards)
+  if (kind === "bags") paintBag(ctx, 128, 128, item.premium ? item : bagInColors(item, boardColors(item))); // (bags: in the shop's colours, like the boards)
   else { ctx.save(); ctx.scale(0.5, 0.5); ctx.translate(64, 0); const tmp = document.createElement("canvas"); tmp.width = 128; tmp.height = 256; paintBoard(tmp.getContext("2d"), 128, 256, item); ctx.drawImage(tmp, 0, 0); ctx.restore(); }
   return c;
 }
@@ -709,7 +709,7 @@ function openItemPreview(it, kind, rowBtn) {
   const draw = () => {
     const box = $("prevArt"); box.innerHTML = "";
     const c = document.createElement("canvas");
-    if (kind === "bags") { c.width = c.height = 320; paintBag(c.getContext("2d"), 320, 320, it.premium ? it : { ...it, c: palHex(boardColors(it).p) }); c.className = "prevbag"; }
+    if (kind === "bags") { c.width = c.height = 320; paintBag(c.getContext("2d"), 320, 320, it.premium ? it : bagInColors(it, boardColors(it))); c.className = "prevbag"; }
     else { c.width = 240; c.height = 480; paintBoard(c.getContext("2d"), 240, 480, it); c.className = "prevboard"; const f = boardColors(it); if (painted) c.style.borderColor = palHex(f.s); }
     box.appendChild(c);
     const sw = $("prevSwitch"); if (sw) { sw.classList.toggle("on", boardMine); sw.setAttribute("aria-checked", boardMine ? "true" : "false"); }
