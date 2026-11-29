@@ -9,6 +9,8 @@ function camoField(seed, cell, w, h) { // smooth random noise, for camo blotches
   return (x, y) => { const fx = x / cell, fy = y / cell, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy), v = (i, j) => g[(iy + j) * gw + ix + i];
     return (v(0, 0) * (1 - tx) + v(1, 0) * tx) * (1 - ty) + (v(0, 1) * (1 - tx) + v(1, 1) * tx) * ty; };
 }
+// On a board, the primary is toned down (darker, a little greyer) so your bright bags always stand out from it.
+const boardAccent = id => { const hx = mixHex(palHex(id), "#808080", 0.15); return id === "black" ? "#3a3a44" : mixHex(hx, "#000000", lightHex(hx) ? 0.32 : 0.26); };
 function paintColored(c, w, h, paint, P, S) {
   const k = w / 512, r = rng(7), contrast = lightHex(S) ? "#1d1d24" : "#f4f4f6";
   c.fillStyle = S; c.fillRect(0, 0, w, h);
@@ -94,7 +96,7 @@ function paintBoard(c, w, h, design, colors) {
   };
   grain(90, "140,90,40", 0.17);
   const cols = design.fixed || design.paint === "plain" ? null : boardColors(design, colors);
-  const d = cols ? { ...design, a: palHex(cols.p), b: palHex(cols.s) } : design, hx = w / 2, hy = 0.75 * s;
+  const d = cols ? { ...design, a: boardAccent(cols.p), b: palHex(cols.s) } : design, hx = w / 2, hy = 0.75 * s;
   c.save(); c.globalAlpha = 0.95;
   const band = (y0, y1, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(-5, h * y0 + 0.5 * s); c.lineTo(w + 5, h * y0 - 0.5 * s); c.lineTo(w + 5, h * y1 - 0.5 * s); c.lineTo(-5, h * y1 + 0.5 * s); c.closePath(); c.fill(); };
   if (cols) {
@@ -188,7 +190,7 @@ function setBoardDesign(id, colors) {
   tex.repeat.set(0.5, 0.25); tex.offset.set(0.5, 0);
   if (boardTopMat.map) boardTopMat.map.dispose();
   boardTopMat.map = tex; boardTopMat.needsUpdate = true;
-  if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(palHex(cols.p)); } // the sides: main colour, with a primary pinstripe
+  if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(boardAccent(cols.p)); } // the sides: main colour, with a primary pinstripe
   else if (d.paint === "icon") { frameMat.color.set("#c99a5c"); stripeMat.color.set("#d40d0d"); } // (natural wood sides, red pinstripe)
   else { frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b); }
 }
@@ -279,6 +281,7 @@ function paintBag(c, w, h, bag) {
   for (let k = -w; k < w; k += 4) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + w, h); c.stroke(); c.beginPath(); c.moveTo(k + w, 0); c.lineTo(k, h); c.stroke(); }
   c.setLineDash([7, 6]); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 3;
   c.strokeRect(w * 0.1, h * 0.1, w * 0.8, h * 0.8); c.setLineDash([]);
+  c.strokeStyle = "rgba(0,0,0,.42)"; c.lineWidth = w * 0.045; c.strokeRect(w * 0.0225, h * 0.0225, w * 0.955, h * 0.955); // a dark edge, so a bag reads on any board
 }
 const bagGeo = (() => {
   const g = new RoundedBoxGeometry(BAG * 0.98, 0.14, BAG * 0.98, 4, 0.06);
