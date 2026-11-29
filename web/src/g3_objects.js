@@ -230,16 +230,29 @@ function makeBoard() {
 }
 // Blender-built frame and legs (web/tools/blender/board.py): rounded 2x4s, a brace, splayed legs and bolt heads with
 // baked shadows. They replace the plain boxes once loaded; the frame takes the board design's colour.
+// The crossbar between the back legs sits right under the hole; it goes, so you see straight through to the ground.
+// (Its triangles stretch across between the legs or sit between them; the geometry is shared, so this runs once.)
+function dropCrossbar(o) {
+  const geo = o.geometry; if (!o.isMesh || !geo || geo.userData.noBar) return;
+  geo.userData.noBar = true;
+  const pos = geo.attributes.position, idx = geo.index ? geo.index.array : [...Array(pos.count).keys()], keep = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const t = [idx[i], idx[i + 1], idx[i + 2]], xs = t.map(v => pos.getX(v));
+    const bar = Math.max(...xs) - Math.min(...xs) > 0.5 || xs.some(x => Math.abs(x) < 0.7);
+    if (!bar) keep.push(...t);
+  }
+  geo.setIndex(keep);
+}
 function upgradeBoard(g, tilt) {
-  const swap = (name, parent, simple, mat) => loadBlender(name).then(src => {
+  const swap = (name, parent, simple, mat, fix) => loadBlender(name).then(src => {
     if (!src) return;
-    const m = src.clone();
+    const m = src.clone(); if (fix) m.traverse(fix);
     m.traverse(o => { if (o.isMesh) { if (mat) o.material = mat; o.castShadow = true; o.receiveShadow = true; } });
     parent.add(m);
     for (const o of [...parent.children]) if (o.userData.simple === simple) o.visible = false;
   });
   swap("board_frame", tilt, "frame", frameModelMat);
-  swap("board_legs", g, "legs", null);
+  swap("board_legs", g, "legs", null, dropCrossbar);
 }
 // Real plywood grain on the painted top (Poly Haven normal and roughness maps, matched to the paint's mapping).
 texLoader.loadAsync(`${ASSETS}tex/plywood_nor_1k.jpg`).then(nor => {
