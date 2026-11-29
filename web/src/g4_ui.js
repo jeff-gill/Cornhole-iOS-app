@@ -1092,7 +1092,39 @@ setTimeout(() => { if ($("livesSheet").hidden && S.phase === "hub") { startTour(
 postNative("store", "load"); // ask the iPhone app for real, local prices
 postNative("gamecenter", "signin"); // sign in to Game Center (iOS shows its own sheet if needed)
 // Splash: hold the title for a few seconds, then fade into the clubhouse.
-setTimeout(() => { $("splash").classList.add("out"); setTimeout(() => $("splash").remove(), 600); }, Math.max(0, 2800 - performance.now()));
+// Before it fades: a bag lands on the board, slides up into the hole, and the hole bursts with stars.
+function splashThrow() {
+  const bag = document.querySelector(".splashbag"), fx = document.querySelector(".splashfx");
+  if (!bag || !fx || !bag.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  const st = bag.parentElement.getBoundingClientRect(); // (positions as % of the board picture, moved with transform only so it stays smooth while the game loads)
+  const P = (x, y, s, r) => ({ transform: `translate(${x * st.width / 100}px, ${y * st.height / 100}px) translate(-50%, -50%) scale(${s}) rotate(${r}deg)` });
+  const fly = bag.animate([
+    { ...P(-25, 150, 2.4, -260), opacity: 1 },
+    { ...P(22, 2, 1.5, -90), opacity: 1, offset: 0.25 },
+    { ...P(56, 35, 1, 0), opacity: 1, offset: 0.48, easing: "ease-out" },
+    { ...P(56.5, 33.5, 1.08, 0), opacity: 1, offset: 0.53 },
+    { ...P(59.5, 26, 0.82, 2), opacity: 1, offset: 0.84, easing: "ease-in" },
+    { ...P(60, 24.5, 0.3, 4), opacity: 0 },
+  ], { duration: 1500, fill: "forwards" });
+  return new Promise(done => {
+    setTimeout(() => {
+      const flash = document.createElement("div"); flash.className = "flash"; fx.appendChild(flash);
+      flash.animate([{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(7)", opacity: 0 }], { duration: 700, easing: "ease-out", fill: "forwards" });
+      for (let k = 0; k < 18; k++) {
+        const st = document.createElement("i"), a = k / 18 * Math.PI * 2 + Math.random() * 0.3, d = 90 + Math.random() * 90, sz = 14 + Math.random() * 20;
+        st.textContent = "★"; if (k % 3 === 0) st.className = "w"; st.style.fontSize = sz + "px"; fx.appendChild(st);
+        st.animate([
+          { transform: "translate(-50%, -50%) scale(.2) rotate(0deg)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d * 0.8}px)) scale(1) rotate(${180 + Math.random() * 180}deg)`, opacity: 1, offset: 0.6 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.2}px), calc(-50% + ${Math.sin(a) * d + 30}px)) scale(.6) rotate(360deg)`, opacity: 0 },
+        ], { duration: 1100, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" });
+      }
+      setTimeout(done, 1100);
+    }, 1270);
+  });
+}
+// Splash: hold the title until the game is ready, play the opening throw, then fade into the clubhouse.
+setTimeout(() => splashThrow().then(() => { $("splash").classList.add("out"); setTimeout(() => $("splash").remove(), 600); }), Math.max(0, 2800 - performance.now()));
 
 requestAnimationFrame(frame);
 

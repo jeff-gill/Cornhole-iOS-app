@@ -441,6 +441,14 @@ h2 { margin: 0; font-family: var(--font-display); font-size: 32px; text-align: c
 #splash > * { position: relative; }
 .splashart { width: min(74vw, 380px); height: auto; filter: drop-shadow(0 18px 22px rgba(0,0,0,.35)); animation: splashart 1s cubic-bezier(.25,1.4,.5,1) .15s both; }
 @keyframes splashart { from { transform: translateY(40px) scale(.85) rotate(-4deg); opacity: 0; } }
+/* the opening throw: a bag lands on the board, slides up into the hole, and the hole bursts with stars */
+.splashstage { position: relative; width: min(74vw, 380px); }
+.splashstage .splashart { width: 100%; display: block; }
+.splashbag { position: absolute; left: 0; top: 0; width: 30%; opacity: 0; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(0 10px 8px rgba(0,0,0,.4)); }
+.splashfx { position: absolute; left: 60%; top: 24%; width: 0; height: 0; pointer-events: none; }
+.splashfx i { position: absolute; left: 0; top: 0; font-style: normal; line-height: 1; color: #ffd84a; text-shadow: 0 0 10px rgba(255,220,90,.95); }
+.splashfx i.w { color: #fff; }
+.splashfx .flash { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: radial-gradient(circle, #fff, rgba(255,216,74,.85) 35%, rgba(255,216,74,0) 70%); }
 #splash .splashtitle { text-shadow: 0 6px 0 rgba(0,0,0,.35), 0 10px 24px rgba(0,0,0,.35); }
 #splash .splashtag { color: #e9ffe2; text-shadow: 0 2px 4px rgba(0,0,0,.4); }
 #splash .splashbar { background: rgba(0,0,0,.3); }
@@ -865,7 +873,10 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .oddsrow { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0; } .oddsrow i { font-style: normal; font-weight: 900; color: #fff; }
 .oddstable { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0 6px; } .oddstable th { color: var(--ink-dim); font-weight: 900; text-align: left; padding: 2px 3px; } .oddstable td { padding: 3px; border-top: 1px solid rgba(255,255,255,.1); }
 .settile { cursor: pointer; }
-.splashstudio { margin-top: 10px; font: 900 13px/1.2 Nunito, system-ui, sans-serif; letter-spacing: .06em; color: rgba(255,255,255,.75); }
+.splashstudio { margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 26px 12px; border-radius: 18px;
+  background: linear-gradient(#fffaf0, #f3e6c8); border: 3px solid #ffc93a; box-shadow: 0 6px 0 rgba(0,0,0,.28), 0 10px 22px rgba(0,0,0,.25); color: #14501a; }
+.splashstudio small { font: 900 12px/1 Nunito, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #3d6b3a; }
+.splashstudio b { font-family: var(--font-display); font-weight: 400; font-size: min(8.5vw, 34px); line-height: 1.05; letter-spacing: .01em; color: #14501a; }
 .studioline { margin-top: 10px; text-align: center; font-size: 12px; color: var(--ink-dim); font-weight: 800; }
 .item-badge.burst { animation: badgeburst .5s ease-out forwards; }
 .item-badge.burst::before, .item-badge.burst::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--gold);
@@ -1007,10 +1018,10 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 
 <div id="splash">
   <div class="splashtitle">Cornhole <span>Throwdown</span></div>
-  <img class="splashart" src="assets/splash/splash-board.png" alt="">
+  <div class="splashstage"><img class="splashart" src="assets/splash/splash-board.png" alt=""><img class="splashbag" src="assets/splash/splash-bag.png" alt=""><div class="splashfx"></div></div>
   <div class="splashbar"><i></i></div>
   <div class="splashtag">The ultimate cornhole throwdown.</div>
-  <div class="splashstudio">A LawnChair Games production</div>
+  <div class="splashstudio"><small>A</small><b>LawnChair Games</b><small>production</small></div>
 </div>
 <div class="overlay page-home" id="hub">
   <div class="hubhead">
@@ -3410,7 +3421,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795928920`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795929876`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -4924,7 +4935,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795928920`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795929876`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -4935,7 +4946,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795928920`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795929876`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -9313,7 +9324,39 @@ setTimeout(() => { if ($("livesSheet").hidden && S.phase === "hub") { startTour(
 postNative("store", "load"); // ask the iPhone app for real, local prices
 postNative("gamecenter", "signin"); // sign in to Game Center (iOS shows its own sheet if needed)
 // Splash: hold the title for a few seconds, then fade into the clubhouse.
-setTimeout(() => { $("splash").classList.add("out"); setTimeout(() => $("splash").remove(), 600); }, Math.max(0, 2800 - performance.now()));
+// Before it fades: a bag lands on the board, slides up into the hole, and the hole bursts with stars.
+function splashThrow() {
+  const bag = document.querySelector(".splashbag"), fx = document.querySelector(".splashfx");
+  if (!bag || !fx || !bag.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  const st = bag.parentElement.getBoundingClientRect(); // (positions as % of the board picture, moved with transform only so it stays smooth while the game loads)
+  const P = (x, y, s, r) => ({ transform: `translate(${x * st.width / 100}px, ${y * st.height / 100}px) translate(-50%, -50%) scale(${s}) rotate(${r}deg)` });
+  const fly = bag.animate([
+    { ...P(-25, 150, 2.4, -260), opacity: 1 },
+    { ...P(22, 2, 1.5, -90), opacity: 1, offset: 0.25 },
+    { ...P(56, 35, 1, 0), opacity: 1, offset: 0.48, easing: "ease-out" },
+    { ...P(56.5, 33.5, 1.08, 0), opacity: 1, offset: 0.53 },
+    { ...P(59.5, 26, 0.82, 2), opacity: 1, offset: 0.84, easing: "ease-in" },
+    { ...P(60, 24.5, 0.3, 4), opacity: 0 },
+  ], { duration: 1500, fill: "forwards" });
+  return new Promise(done => {
+    setTimeout(() => {
+      const flash = document.createElement("div"); flash.className = "flash"; fx.appendChild(flash);
+      flash.animate([{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(7)", opacity: 0 }], { duration: 700, easing: "ease-out", fill: "forwards" });
+      for (let k = 0; k < 18; k++) {
+        const st = document.createElement("i"), a = k / 18 * Math.PI * 2 + Math.random() * 0.3, d = 90 + Math.random() * 90, sz = 14 + Math.random() * 20;
+        st.textContent = "★"; if (k % 3 === 0) st.className = "w"; st.style.fontSize = sz + "px"; fx.appendChild(st);
+        st.animate([
+          { transform: "translate(-50%, -50%) scale(.2) rotate(0deg)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d * 0.8}px)) scale(1) rotate(${180 + Math.random() * 180}deg)`, opacity: 1, offset: 0.6 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.2}px), calc(-50% + ${Math.sin(a) * d + 30}px)) scale(.6) rotate(360deg)`, opacity: 0 },
+        ], { duration: 1100, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" });
+      }
+      setTimeout(done, 1100);
+    }, 1270);
+  });
+}
+// Splash: hold the title until the game is ready, play the opening throw, then fade into the clubhouse.
+setTimeout(() => splashThrow().then(() => { $("splash").classList.add("out"); setTimeout(() => $("splash").remove(), 600); }), Math.max(0, 2800 - performance.now()));
 
 requestAnimationFrame(frame);
 
