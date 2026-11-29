@@ -63,7 +63,7 @@ function setArrowLength(len) {
   }
 }
 const tipGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0x3ee07a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-tipGlow.renderOrder = 9; aimSwing.add(tipGlow);
+tipGlow.renderOrder = 9; aimSwing.add(tipGlow); tipGlow.visible = false; // (no glow or speckles at the arrow's tip)
 // Perfect-direction wedge (doesn't swing).
 const wedgeMat = new THREE.MeshBasicMaterial({ color: 0x3ee07a, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 let wedge = null;

@@ -835,20 +835,24 @@ function cpuTurn() {
     S.end = { x: clamp(S.end.x - 0.5 * a.x * tt * tt * read, -1.8, 1.8), y: clamp(S.end.y - 0.5 * a.y * tt * tt * read, FY + 0.2, BY + 0.25) };
     refreshPlan();
   }
-  // its first tap lands a little off its plan, with the ring at a different spot; then it adjusts (see cpuAimStep)
-  const to = { end: { ...S.end }, D: S.landD, phi: S.landPhi };
-  const off = rand(0.25, 0.7), oa = rand(0, Math.PI * 2);
-  S.end = { x: clamp(to.end.x + Math.cos(oa) * off, -1.8, 1.8), y: clamp(to.end.y + Math.sin(oa) * off, FY + 0.2, BY + 0.25) };
-  S.landD = Math.max(0, to.D + rand(-0.8, 0.8)); S.landPhi = rand(-0.25, 0.25);
-  refreshPlan();
-  S.cpuAim = { from: { end: { ...S.end }, D: S.landD, phi: S.landPhi }, to, t0: S.cpuT, dur: S.cpuPace.aim, last: -1 };
+  // its markers start where it aimed last time (as yours do), or on its first throw a little off its plan; then it adjusts
+  const to = { end: { ...S.end }, D: S.landD, phi: S.landPhi, landing: S.landing && { ...S.landing } }, last = S.saved[S.player];
+  if (last && last[0]) { S.end = { ...last[0] }; S.landD = last[1]; S.landPhi = last[2]; }
+  else {
+    const off = rand(0.25, 0.7), oa = rand(0, Math.PI * 2);
+    S.end = { x: clamp(to.end.x + Math.cos(oa) * off, -1.8, 1.8), y: clamp(to.end.y + Math.sin(oa) * off, FY + 0.2, BY + 0.25) };
+    S.landD = Math.max(0, to.D + rand(-0.8, 0.8)); S.landPhi = rand(-0.25, 0.25);
+  }
+  S.saved[S.player] = [to.end, to.D, to.phi, false]; // (where its markers start next time)
+  cpuMarkers();
+  S.cpuAim = { from: { end: { ...S.end }, D: S.landD, phi: S.landPhi, landing: S.landing && { ...S.landing } }, to, t0: S.cpuT, dur: S.cpuPace.aim, last: -1 };
   ui();
 }
-// How long the computer takes over a throw: anywhere from 3 to 20 seconds of the clock, mostly on the quicker side,
+// How long the computer takes over a throw: 2.5 to 9 seconds of the clock, mostly 4 or 5,
 // split into a look at the board, picking and adjusting its spot, then the wind-up.
 function cpuPace() {
-  const total = 3 + 17 * Math.random() ** 1.6, wind = Math.max(1.4, total - 2.6); // (the wind-up takes about 2 seconds)
-  const aim = Math.min(wind - 0.9, 0.9 + Math.random() * 2.2), think = Math.max(0.5, wind - aim - (0.2 + Math.random() * 0.5));
+  const total = 2.5 + 6.5 * Math.random() ** 1.5, wind = Math.max(1.2, total - 2.2); // (the wind-up takes about 2 seconds)
+  const aim = Math.min(wind - 0.6, 0.7 + Math.random() * 1.1), think = Math.max(0.3, wind - aim - (0.1 + Math.random() * 0.3));
   return { think, aim: Math.max(0.4, wind - think - 0.2), wind };
 }
 function cpuAimStep() {
@@ -856,8 +860,17 @@ function cpuAimStep() {
   if (k < 1 && S.cpuT - A.last < 0.1) return; // (a drag updates about ten times a second, like a finger)
   A.last = S.cpuT;
   const ease = t => t * t * (3 - 2 * t), ke = ease(clamp(k / 0.45, 0, 1)), kr = ease(clamp((k - 0.3) / 0.7, 0, 1));
+  if (k >= 1 || !A.from.landing || !A.to.landing) { S.end = { ...A.to.end }; S.landD = A.to.D; S.landPhi = A.to.phi; S.cpuAim = null; refreshPlan(); return; }
+  // the markers glide from where they started to its plan (positions only, so each step costs next to nothing)
+  const ld = { x: lerp(A.from.landing.x, A.to.landing.x, kr) - lerp(A.from.end.x, A.to.end.x, kr), y: lerp(A.from.landing.y, A.to.landing.y, kr) - lerp(A.from.end.y, A.to.end.y, kr) };
   S.end = { x: lerp(A.from.end.x, A.to.end.x, ke), y: lerp(A.from.end.y, A.to.end.y, ke) };
-  S.landD = lerp(A.from.D, A.to.D, kr); S.landPhi = lerp(A.from.phi, A.to.phi, kr);
-  refreshPlan();
-  if (k >= 1) S.cpuAim = null;
+  S.landing = { x: S.end.x + ld.x, y: S.end.y + ld.y };
+  S.planVersion++;
+}
+// Just the two markers, no flight or slide preview (that full preview costs a few milliseconds each time).
+function cpuMarkers() {
+  setGear(S.player);
+  S.plan = S.end ? planThrow(S.player, S.end, S.landD ?? DEFAULT_SLIDE, S.landPhi || 0) : null;
+  S.landing = S.plan ? S.plan.landing : null; S.prev = null; S.ideal = null; S.push = null;
+  S.planVersion++;
 }
