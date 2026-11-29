@@ -161,8 +161,13 @@ function bbStart(mode, preview = false) {
   setCourt({ FY: M.dist, BY: M.dist + L, HW: BB_BOARD.W / 2, FH: BB_BOARD.FH, BH: BB_BOARD.BH, HR: BB_BOARD.HR, hole: { x: 0, y: M.dist + BB_BOARD.HOLE_Y }, rel: { h: 3, y: 0.5, x: 1.8 } }); // a standard court: level ground, regulation distance
   SIDES[0] = day.side; // your pitcher's box for the day
   S.kind = "bullseye"; S.practice = null; S.online = null; S.opponent = null; S.names = [myHandle(), ""];
-  S.gear = [BB_GOLDEN, { ...BB_LOOKS.grey, acc: 1, ctrl: 1, spin: 1, feel: "neutral" }];
-  S.teamC = [BB_GOLDEN.c, "#9aa0aa"]; setTeamColors();
+  // with your colours picked, the bag you throw is your primary and the bags waiting on the board your secondary
+  // (the star bag stays purple so it stands out, or pink for a purple secondary); without them, the golden bag and grey bags as always
+  const mc = career.colors, mine = mc ? { ...BB_GOLDEN, id: "bb_mine~" + mc.p + "~" + mc.s, c: palHex(mc.p), c2: palHex(mc.s) } : BB_GOLDEN;
+  const parked = mc ? { ...BB_LOOKS.grey, id: "bb_parked~" + mc.s, c: palHex(mc.s) } : BB_LOOKS.grey;
+  const starLook = mc && mc.s === "purple" ? { ...BB_LOOKS.star, id: "bb_star_pink", c: palHex("pink") } : BB_LOOKS.star;
+  S.gear = [mine, { ...parked, acc: 1, ctrl: 1, spin: 1, feel: "neutral" }];
+  S.teamC = [mine.c, parked.c]; setTeamColors();
   S.board = day.board; S.boardMine = false;
   const d = boardById(day.board), w = day.weather;
   T.mu = 0.34 * (1 - 0.09 * (d.surf || 0)) * (w.mu || 1); T.rBase = BASE_R + 0.06 * (d.bounce || 0) + (w.r || 0);
@@ -170,7 +175,7 @@ function bbStart(mode, preview = false) {
   S.world = new World(); clearBagMeshes();
   for (const p of M.bags) {
     const y = FY + p.y;
-    S.world.bags.push({ id: S.world.nextId++, owner: 1, state: "resting", x: p.x, y, z: plane(y), vx: 0, vy: 0, angle: p.angle, spin: 0, curve: 0, t: null, ft: 0, c: null, trail: [], star: !!p.star, look: p.star ? BB_LOOKS.star : BB_LOOKS.grey });
+    S.world.bags.push({ id: S.world.nextId++, owner: 1, state: "resting", x: p.x, y, z: plane(y), vx: 0, vy: 0, angle: p.angle, spin: 0, curve: 0, t: null, ft: 0, c: null, trail: [], star: !!p.star, look: p.star ? starLook : parked });
   }
   S.scores = [0, 0]; S.inning = 1; S.thrown = [0, 4]; S.lost = [[], []]; S.player = 0; S.leader = 0; S.saved = {}; S.history = []; S.feedback = [];
   S.lastId = null; S.fourBagger = [false, false]; S.result = null; S.winner = null; S.tut = { dragged: true, thrown: false }; S.clock = null; S.pauses = 0; S.awayDebt = 0; S.awayAt = null;
