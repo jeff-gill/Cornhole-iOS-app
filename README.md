@@ -17,7 +17,7 @@ The name and tagline are set in `web/src/game.env`. `web/build.sh` copies them i
   - **Avatar:** 25 hats and helmets on their own (ball cap, devil helmet, cowboy hat, police hat, fireman helmet, tiara, crown, astronaut helmet and more; several feminine picks), made in Blender. 4 to start, 3 more with each court you open through Court 8. Your Game Center picture is the default when you have one.
   - **Profile:** your handle and stats. New players are "guest-" plus 10 digits, or their Game Center name, until they choose a handle (3–16 letters, numbers, dots, dashes or underscores). Live opponents see your handle.
   - **Settings:** music and sound effects on/off and volume, haptics, and alerts.
-- **Computer opponents** and the CPU players in season groups use ordinary player handles with no cornhole puns (for example jake_m, Sarah.K or a guest- number) and aren't labeled; How to play mentions that you play a computer opponent when no one is available.
+- **Computer opponents** and the CPU players in season groups use ordinary player handles with no cornhole puns (for example jake_m or Sarah.K; about a third are "guest-" plus 10 digits, like new real players) and aren't labeled; How to play mentions that you play a computer opponent when no one is available.
 - **New-item badges:** red number badges lead from the SHOP button to the tab to the item when cards from cans unlock it (NEW!). Viewing a tab clears its badges.
 - **Card discount:** cards collected toward an item take up to 30% off its coin price, growing slowly (squared), so half the cards is only 7.5% off.
 - **Aiming:** tap where the bag should finish, then drag the landing ring around the gold zone. Near the finish it sticks, farther back it slides, and off to the side it adds spin.

@@ -325,6 +325,7 @@ const BOT_LAST = ["Miller", "Reed", "Hayes", "Cole", "Brooks", "Grant", "Shaw", 
 // A player-style handle, the same on every phone for the same hash: e.g. "IvyReed42", "rico_hayes", "ColeCal7".
 function botHandle(h) {
   const a = BOT_FIRST[h % 20], b = BOT_LAST[(h >>> 8) % 10], n = (h >>> 12) % 100, style = (h >>> 20) % 3;
+  if ((h >>> 24) % 100 < 35) return "guest-" + String(h % 1e5).padStart(5, "0") + String((Math.imul(h, 2654435761) >>> 0) % 1e5).padStart(5, "0"); // about a third are still "guest-" numbers, like new real players
   return style === 0 ? `${a}${b}${n}` : style === 1 ? `${a.toLowerCase()}_${b.toLowerCase()}` : `${b}${a}${n % 10}`;
 }
 const isBot = e => String(e[0]).startsWith("cpu:");

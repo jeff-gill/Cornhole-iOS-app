@@ -11,12 +11,12 @@ const canGoOnline = () => !!(nativeBridge && nativeBridge.net) && career.tutoria
 // Throwdown brackets: players meet only others at the same court who have opened the same highest court, so a
 // player who has reached the Stadium never meets a beginner, even back at the Backyard.
 const bracket = vi => (vi + 1) * 100 + VENUES.reduce((m, v, i) => (venueUnlocked(i) ? i : m), 0);
-const randomPick = () => ({ name: OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)], avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id });
+const randomPick = () => ({ name: cpuName(), avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id });
 // The opponent you actually play: never one of the last 30 you met, so the faces keep changing.
 function freshPick() {
   const recent = (career.recentOpps ||= []), pool = OPPONENTS.filter(n => !recent.includes(n));
-  const name = pool[Math.floor(Math.random() * pool.length)] || OPPONENTS[0];
-  recent.push(name); if (recent.length > 30) recent.shift();
+  const name = Math.random() < GUEST_SHARE ? guestName() : pool[Math.floor(Math.random() * pool.length)] || OPPONENTS[0];
+  if (!name.startsWith("guest-")) { recent.push(name); if (recent.length > 30) recent.shift(); }
   return { name, avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id, style: CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id };
 }
 function playCourt(vi, confirmed = false) {

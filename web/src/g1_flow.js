@@ -168,8 +168,8 @@ const BOARDS = [
   { id: "galaxyb", name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
   { id: "infernob", name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
 ];
-// Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players; a few are
-// "guest-" plus 10 digits, which is what new real players are called until they pick a handle.
+// Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players. About a third
+// are "guest-" plus 10 digits instead (see cpuName), which is what new real players are called until they pick a handle.
 const OPPONENTS = [
   "jake_m", "Sarah.K", "tyler88", "mbrooks", "Danny_R", "kaylee21", "JHernandez", "chris.t", "Nate_W", "emily_r7",
   "Marcus34", "jenn.c", "Bryce_L", "ashleyw", "Rob_D", "kmarie", "Devon12", "lauren.b", "Trey_H", "nicole_s",
@@ -177,8 +177,11 @@ const OPPONENTS = [
   "Mike_S", "jordan.p", "Ryan2009", "sam.ortiz", "Kevin_N", "abby_l", "Zach91", "Jasmine_R", "Tony.G", "kristen5",
   "Eli_B", "maddie.h", "DerekF", "olivia_c", "Grant_77", "becca.j", "Hector_M", "lily_t", "Owen.R", "paige22",
   "Wes_K", "danielle.s", "Caleb_J", "vanessa_a", "Ian_M", "katie.w", "Jose_R3", "morgan_e", "Blake_T", "erin.c",
-  "Shawn_D", "gabby_m", "guest-4821930576", "guest-7305618244", "guest-2196045873", "guest-9054372618", "guest-6618203947", "guest-3482917065", "guest-5730294186", "guest-8169530472"
+  "Shawn_D", "gabby_m"
 ];
+const GUEST_SHARE = 0.35;
+const guestName = () => "guest-" + String(Math.floor(Math.random() * 1e10)).padStart(10, "0"); // (made the same way as a real new player's)
+const cpuName = () => Math.random() < GUEST_SHARE ? guestName() : OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)];
 const FEEL = { sticky: { label: "Sticky", slide: 0.86 }, neutral: { label: "Neutral", slide: 1 }, fast: { label: "Fast", slide: 1.14 } };
 
 // ───────────────────────── Saved career (this device only)
@@ -253,7 +256,7 @@ window.__cloudCareer = raw => {
 const postScores = () => career.creator ? null : postNative("score", JSON.stringify({ stars: career.stars, wins: career.wins, fourBaggers: career.fourBaggers || 0 }));
 // Your handle: your own choice, else your Game Center name, else "guest-" and ten digits.
 function myHandle() {
-  if (!career.handle) { career.handle = "guest-" + String(Math.floor(Math.random() * 1e10)).padStart(10, "0"); save(); }
+  if (!career.handle) { career.handle = guestName(); save(); }
   return career.handle;
 }
 const HANDLE_RE = /^[A-Za-z0-9_.-]{3,16}$/;
@@ -489,7 +492,7 @@ function startMatch(kind, vi, online = null, pick = null) {
       // a hot streak (3 or more wins in a row): each opponent is sharper than the last, faster the longer it runs
       const [hi, lo] = v.cpu, ease = Math.min(5, Math.max(0, (career.loseStreak || 0) - 2)), heat = Math.max(0, (career.winStreak || 0) - 2);
       const skill = ease ? hi * (1 + 0.1 * ease) : heat ? lo * (1 - Math.min(0.5, 0.04 * heat ** 1.6)) : rand(lo, hi);
-      S.opponent = { avatar: pick ? pick.avatar : AVATARS[Math.floor(Math.random() * AVATARS.length)].id, name: pick ? pick.name : OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)], skill, style: (pick && pick.style) || CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id, rating: 1 + Math.round((hi - skill) / Math.max(1e-6, hi - lo) * 2) };
+      S.opponent = { avatar: pick ? pick.avatar : AVATARS[Math.floor(Math.random() * AVATARS.length)].id, name: pick ? pick.name : cpuName(), skill, style: (pick && pick.style) || CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id, rating: 1 + Math.round((hi - skill) / Math.max(1e-6, hi - lo) * 2) };
       // a CPU's career stars: everything before this court, plus part of this one (more for the tougher ones)
       const before = VENUES.slice(0, vi).reduce((t, x) => t + x.max, 0), k = (hi - skill) / Math.max(1e-6, hi - lo);
       S.opponent.stars = before + Math.round(v.max * (0.15 + 0.8 * k * Math.random()));
