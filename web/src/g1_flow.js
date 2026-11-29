@@ -193,7 +193,7 @@ function randomScheme(seed) { // a random valid pair (the same pair for the same
 const STORE_SEED = Math.floor(Math.random() * 1e9); // the shop's random colours stay put while the app is open
 var boardMine = false; // the shop's "My colours" switch
 // The colours a painted board is drawn in: the ones asked for, else (in the shop) random or yours.
-const boardColors = (d, colors) => colors || (boardMine ? career.colors : randomScheme(STORE_SEED + hashStr(d.id)));
+const boardColors = (d, colors) => colors || (boardMine && career.colors) || randomScheme(STORE_SEED + hashStr(d.id));
 
 // Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players. About a third
 // are "guest-" plus 10 digits instead (see cpuName), which is what new real players are called until they pick a handle.
@@ -213,7 +213,7 @@ const FEEL = { sticky: { label: "Sticky", slide: 0.86 }, neutral: { label: "Neut
 
 // ───────────────────────── Saved career (this device only)
 const SAVE_KEY = "backyard-cornhole.career.v1";
-const fresh = () => ({ colors: { p: "red", s: "navy" }, graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
+const fresh = () => ({ colors: null, colorsChosen: false, colorNag: 0, colorNagOff: false, graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
 // Inside the iPhone app, the native side injects the saved career and stores updates; in a browser, localStorage does.
 // The time used for every timer and daily reward. In the iPhone app this is the app's own trusted clock (network
 // time, carried forward with the phone's uptime), so setting the phone's clock forward doesn't skip a wait.
@@ -260,8 +260,9 @@ function tidyCareer(c) {
   c.venue = c.venue < VENUES.length ? c.venue : 0;
   // the old Racing Checker board was retired: its owners get Stars & Stripes, which took its place in the line-up
   if (c.boards.includes("racing")) { if (!c.boards.includes("stripes")) c.boards.push("stripes"); if (c.board === "racing") c.board = "stripes"; }
-  if (!validColors(c.colors)) c.colors = { p: "red", s: "navy" };
-  c.colors = { p: c.colors.p, s: c.colors.s };
+  // colors count only once the player has picked them (until then: random each match, like before)
+  c.colors = c.colorsChosen && validColors(c.colors) ? { p: c.colors.p, s: c.colors.s } : null;
+  if (!c.colors) c.colorsChosen = false;
   const own = (list, all, key, dflt) => { c[list] = c[list].filter(id => all.some(x => x.id === id)); if (!c[list].includes(dflt)) c[list].unshift(dflt); if (!c[list].includes(c[key])) c[key] = dflt; };
   own("bags", BAGS, "bag", "starter"); own("boards", BOARDS, "board", "classic"); own("trails", TRAILS, "trail", "none");
   c.coins = Math.min(c.coins, 999999999); c.caps = Math.min(c.caps, 999999999);
@@ -512,6 +513,7 @@ function startMatch(kind, vi, online = null, pick = null) {
   const v = VENUES[vi];
   S.online = null;
   if (kind === "career") S.practice = null;
+  if (kind === "career" && !online && !career.colors && !career.colorNagOff && (career.wins + career.losses) > 0) career.colorNag = (career.colorNag | 0) + 1; // (counts matches until the colors reminder)
   if (kind === "career") {
     if (career.coins < v.fee && !houseCovers(vi)) return;
     const fee = houseCovers(vi) ? 0 : v.fee;
@@ -562,7 +564,10 @@ function startMatch(kind, vi, online = null, pick = null) {
   if (S.practice && S.practice.players === 1) S.leader = S.player = 0; // solo practice: you always throw S.player = S.leader;
   S.saved = {}; S.lastInning = null; S.history = []; S.winner = null; S.capEnd = null; S.potPaid = false; S.feedback = []; S.lastId = null; S.relT = 99; S.result = null; S.fourBagger = [false, false];
   if (kind === "career") { // each side's own colours; if the two primaries clash, the side whose board is in play keeps its primary
-    S.colors = [career.colors, S.oppColors];
+    // no colors picked yet: a random pair this match (never one that clashes with the opponent's)
+    let mine = career.colors;
+    if (!mine) { mine = randomScheme(Math.floor(Math.random() * 1e9)); for (let n = 0; n < 30 && tooClose(mine.p, S.oppColors.p); n++) mine = randomScheme(Math.floor(Math.random() * 1e9)); }
+    S.colors = [mine, S.oppColors];
     S.teamC = matchColors(S.colors[0], S.colors[1], S.boardMine);
   } else { // pass & play and practice: a random contrasting pair, as before
     const r = Math.random, pair = TEAM_PAIRS[Math.floor(r() * TEAM_PAIRS.length)], swap = r() < 0.5;

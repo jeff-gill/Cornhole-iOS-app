@@ -559,6 +559,7 @@ h2 { margin: 0; font-family: var(--font-display); font-size: 32px; text-align: c
 .colchip { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.35); position: relative; padding: 0; }
 .colchip.on { outline: 3px solid var(--gold); outline-offset: 2px; } .colchip.on::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; text-shadow: 0 1px 2px #000; }
 .colchip:disabled { opacity: .2; border-color: #556; }
+.nagoff { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; font-size: 14px; color: var(--ink-dim); } .nagoff input { width: 20px; height: 20px; accent-color: var(--gold); }
 .colnote { margin-top: 12px; font-size: 12px; color: var(--ink-dim); font-weight: 700; line-height: 1.35; }
 .mycols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0,0,0,.25); padding: 4px; border-radius: 14px; margin-bottom: 10px; }
 .mycols button { border: 0; background: none; padding: 8px; border-radius: 10px; font-family: var(--font-display); font-size: 15px; color: var(--ink-dim); }
@@ -1865,7 +1866,7 @@ function randomScheme(seed) { // a random valid pair (the same pair for the same
 const STORE_SEED = Math.floor(Math.random() * 1e9); // the shop's random colours stay put while the app is open
 var boardMine = false; // the shop's "My colours" switch
 // The colours a painted board is drawn in: the ones asked for, else (in the shop) random or yours.
-const boardColors = (d, colors) => colors || (boardMine ? career.colors : randomScheme(STORE_SEED + hashStr(d.id)));
+const boardColors = (d, colors) => colors || (boardMine && career.colors) || randomScheme(STORE_SEED + hashStr(d.id));
 
 // Computer opponents go by ordinary player handles (no cornhole puns), so they read like real players. About a third
 // are "guest-" plus 10 digits instead (see cpuName), which is what new real players are called until they pick a handle.
@@ -1885,7 +1886,7 @@ const FEEL = { sticky: { label: "Sticky", slide: 0.86 }, neutral: { label: "Neut
 
 // ───────────────────────── Saved career (this device only)
 const SAVE_KEY = "backyard-cornhole.career.v1";
-const fresh = () => ({ colors: { p: "red", s: "navy" }, graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
+const fresh = () => ({ colors: null, colorsChosen: false, colorNag: 0, colorNagOff: false, graduated: false, coins: 500, stars: 0, courtStars: {}, unlocked: ["backyard"], bags: ["starter"], bag: "starter", boards: ["classic"], board: "classic", venue: 0, wins: 0, losses: 0, tutorialDone: false, lastDaily: "", purchases: [], trails: ["none"], trail: "none", effects: ["confetti"], effect: "confetti", caps: 0, cans: [], cards: {},  alerts: false, avatar: "a0" });
 // Inside the iPhone app, the native side injects the saved career and stores updates; in a browser, localStorage does.
 // The time used for every timer and daily reward. In the iPhone app this is the app's own trusted clock (network
 // time, carried forward with the phone's uptime), so setting the phone's clock forward doesn't skip a wait.
@@ -1932,8 +1933,9 @@ function tidyCareer(c) {
   c.venue = c.venue < VENUES.length ? c.venue : 0;
   // the old Racing Checker board was retired: its owners get Stars & Stripes, which took its place in the line-up
   if (c.boards.includes("racing")) { if (!c.boards.includes("stripes")) c.boards.push("stripes"); if (c.board === "racing") c.board = "stripes"; }
-  if (!validColors(c.colors)) c.colors = { p: "red", s: "navy" };
-  c.colors = { p: c.colors.p, s: c.colors.s };
+  // colors count only once the player has picked them (until then: random each match, like before)
+  c.colors = c.colorsChosen && validColors(c.colors) ? { p: c.colors.p, s: c.colors.s } : null;
+  if (!c.colors) c.colorsChosen = false;
   const own = (list, all, key, dflt) => { c[list] = c[list].filter(id => all.some(x => x.id === id)); if (!c[list].includes(dflt)) c[list].unshift(dflt); if (!c[list].includes(c[key])) c[key] = dflt; };
   own("bags", BAGS, "bag", "starter"); own("boards", BOARDS, "board", "classic"); own("trails", TRAILS, "trail", "none");
   c.coins = Math.min(c.coins, 999999999); c.caps = Math.min(c.caps, 999999999);
@@ -2184,6 +2186,7 @@ function startMatch(kind, vi, online = null, pick = null) {
   const v = VENUES[vi];
   S.online = null;
   if (kind === "career") S.practice = null;
+  if (kind === "career" && !online && !career.colors && !career.colorNagOff && (career.wins + career.losses) > 0) career.colorNag = (career.colorNag | 0) + 1; // (counts matches until the colors reminder)
   if (kind === "career") {
     if (career.coins < v.fee && !houseCovers(vi)) return;
     const fee = houseCovers(vi) ? 0 : v.fee;
@@ -2234,7 +2237,10 @@ function startMatch(kind, vi, online = null, pick = null) {
   if (S.practice && S.practice.players === 1) S.leader = S.player = 0; // solo practice: you always throw S.player = S.leader;
   S.saved = {}; S.lastInning = null; S.history = []; S.winner = null; S.capEnd = null; S.potPaid = false; S.feedback = []; S.lastId = null; S.relT = 99; S.result = null; S.fourBagger = [false, false];
   if (kind === "career") { // each side's own colours; if the two primaries clash, the side whose board is in play keeps its primary
-    S.colors = [career.colors, S.oppColors];
+    // no colors picked yet: a random pair this match (never one that clashes with the opponent's)
+    let mine = career.colors;
+    if (!mine) { mine = randomScheme(Math.floor(Math.random() * 1e9)); for (let n = 0; n < 30 && tooClose(mine.p, S.oppColors.p); n++) mine = randomScheme(Math.floor(Math.random() * 1e9)); }
+    S.colors = [mine, S.oppColors];
     S.teamC = matchColors(S.colors[0], S.colors[1], S.boardMine);
   } else { // pass & play and practice: a random contrasting pair, as before
     const r = Math.random, pair = TEAM_PAIRS[Math.floor(r() * TEAM_PAIRS.length)], swap = r() < 0.5;
@@ -2852,7 +2858,7 @@ window.__net = m => {
     if (!search) { postNative("net", JSON.stringify({ op: "leave" })); return; }
     search.host = !!m.host; search.name = String(m.name || "Opponent").slice(0, 24); search.matchedAt = search.t;
     landLive();
-    netSend({ t: "hello", stars: career.stars | 0, board: career.board, colors: career.colors, bag: career.bag, trail: career.trail, effect: career.effect, avatar: career.avatar === "gc" ? "a0" : career.avatar, handle: myHandle() });
+    netSend({ t: "hello", stars: career.stars | 0, board: career.board, colors: career.colors || randomScheme(Math.floor(Math.random() * 1e9)), bag: career.bag, trail: career.trail, effect: career.effect, avatar: career.avatar === "gc" ? "a0" : career.avatar, handle: myHandle() });
     if (search.host) {
       search.setup = { seed: Math.floor(Math.random() * 2 ** 31), flip: Math.random() < 0.5 ? 1 : -1, lead: Math.random() < 0.5 ? 0 : 1 };
       netSend({ t: "setup", ...search.setup });
@@ -3563,7 +3569,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795976667`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795977160`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5077,7 +5083,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795976667`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795977160`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5088,7 +5094,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795976667`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795977160`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -6236,7 +6242,7 @@ frameModelMat.color = frameMat.color; // shares the design colour set in setBoar
 let boardDesignId = "";
 // The board on the court, in its owner's colours (colors: { p, s }; fixed boards ignore them).
 function setBoardDesign(id, colors) {
-  const d = boardById(id), cols = d.fixed || d.paint === "plain" ? null : colors || career.colors, key = id + (cols ? "|" + cols.p + "|" + cols.s : "");
+  const d = boardById(id), cols = d.fixed || d.paint === "plain" ? null : colors || career.colors || randomScheme(STORE_SEED + hashStr(id)), key = id + (cols ? "|" + cols.p + "|" + cols.s : "");
   if (key === boardDesignId) return;
   boardDesignId = key;
   const tex = canvasTex(512, 1024, (c, w, h) => paintBoard(c, w, h, d, cols));
@@ -7159,6 +7165,17 @@ function showChoice(html, yes, onYes, no = "CANCEL", onNo = null, yesClass = "gr
 // The Welcome Pack: offered after a match in your first 3 days, at most once a day, until you buy it or it ends.
 const WELCOME_MS = 3 * 86400000;
 function welcomeLeft() { if (career.firstSeen == null) { career.firstSeen = clockNow(); save(); } return career.firstSeen + WELCOME_MS - clockNow(); }
+// Every 5 matches without picked colors: a reminder that you can, with a box to stop it.
+function offerColors() {
+  if (S.phase !== "hub" || $("hub").hidden || !$("livesSheet").hidden || career.colors || career.colorNagOff) return;
+  career.colorNag = 0; save();
+  showChoice(`<div class="lifebig">🎨</div><h2>Make it yours</h2><div class="muted center">Pick your own colors for your bags and boards. Until you do, you get random colors each match.</div>
+    <label class="nagoff"><input type="checkbox" id="nagOff"> Don't remind me again</label>`,
+    "PICK COLORS", () => { if ($("nagOff").checked) { career.colorNagOff = true; save(); } openAvatars("colours"); },
+    "NOT NOW", () => { if ($("nagOff").checked) { career.colorNagOff = true; save(); } });
+  // (the sheet closes before the buttons run, so read the box when it's ticked too)
+  $("nagOff").onchange = () => { career.colorNagOff = $("nagOff").checked; save(); };
+}
 function offerWelcome() {
   const it = STORE.find(x => x.id === PID("starterpack"));
   if (S.phase !== "hub" || $("hub").hidden || !it || career.purchases.includes(it.id) || welcomeLeft() <= 0 || career.welcomeDay === bbDay() || !(career.wins + career.losses) || !$("livesSheet").hidden) return;
@@ -7224,27 +7241,30 @@ let ptab = "settings";
 // The Colours tab: tap a primary (your bags), then a secondary (your painted boards). Saved as you tap.
 const chipBg = id => METAL_COLORS.includes(id) ? `radial-gradient(circle at 32% 28%, #fff 0, ${palHex(id)} 40%, ${id === "gold" ? "#8a6408" : "#7f8794"} 100%)` : palHex(id);
 function renderColours() {
-  const C = career.colors, el = $("ptabColours");
+  const chosen = career.colors, C = chosen || randomScheme(STORE_SEED + 7), el = $("ptabColours");
   el.innerHTML = `<h2>Your colors</h2>
     <div class="colprev"><canvas class="cpbag" width="116" height="116"></canvas><canvas class="cpboard" width="92" height="184"></canvas>
-      <div><b>${palName(C.p)} &amp; ${palName(C.s)}</b><small>Your bags, and every painted board you own. Some boards always keep their own look.</small></div></div>
-    <div class="collbl">PRIMARY · YOUR BAGS<i>${palName(C.p)}</i></div><div class="colgrid" id="colP"></div>
-    <div class="collbl">SECONDARY · YOUR BOARDS<i>${palName(C.s)}</i></div><div class="colgrid" id="colS"></div>
+      <div><b>${chosen ? `${palName(C.p)} &amp; ${palName(C.s)}` : "Random"}</b><small>${chosen ? "Your bags, and every painted board you own. Some boards always keep their own look." : "You get random colors each match. Tap a color to pick your own."}</small></div></div>
+    <div class="collbl">PRIMARY · YOUR BAGS<i>${chosen ? palName(C.p) : ""}</i></div><div class="colgrid" id="colP"></div>
+    <div class="collbl">SECONDARY · YOUR BOARDS<i>${chosen ? palName(C.s) : ""}</i></div><div class="colgrid" id="colS"></div>
+    ${chosen ? `<button class="btn ghost" id="colRandom" style="width:100%;margin-top:12px">🎲 Back to random colors</button>` : ""}
     <div class="colnote">Grayed-out colors are too close to your primary. If an opponent has the same primary, the player whose board is in play keeps theirs and the other switches to their secondary.</div>`;
   paintBag(el.querySelector(".cpbag").getContext("2d"), 116, 116, { ...bagById(career.bag), c: palHex(C.p) });
   const bd = boardById(career.board), demo = bd.fixed ? boardById("chev") : bd; // (a fixed board doesn't show your colours: show a painted one)
   paintBoard(el.querySelector(".cpboard").getContext("2d"), 92, 184, demo, C);
   for (const [gid, key] of [["colP", "p"], ["colS", "s"]]) for (const [id, name] of PALETTE) {
-    const b = document.createElement("button"); b.className = "colchip" + (C[key] === id ? " on" : ""); b.style.background = chipBg(id); b.title = name; b.setAttribute("aria-label", name);
-    if (key === "s" && tooClose(C.p, id)) b.disabled = true;
+    const b = document.createElement("button"); b.className = "colchip" + (chosen && C[key] === id ? " on" : ""); b.style.background = chipBg(id); b.title = name; b.setAttribute("aria-label", name);
+    if (key === "s" && chosen && tooClose(C.p, id)) b.disabled = true;
     b.onclick = () => {
-      const n = { ...career.colors, [key]: id };
+      const n = { ...(career.colors || (key === "s" ? randomScheme(hashStr(id) + 3) : { p: id, s: "navy" })), [key]: id };
+      if (key === "s" && tooClose(n.p, n.s)) n.p = PALETTE.map(q => q[0]).find(x => !tooClose(x, n.s)); // (first pick is a secondary: a primary that fits it)
       if (key === "p" && tooClose(n.p, n.s)) n.s = PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x) && x === "white") || PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x)); // (a secondary that now clashes moves out of the way)
-      career.colors = n; save(); sfx.tick(); haptic("light"); renderColours();
+      career.colors = n; career.colorsChosen = true; save(); sfx.tick(); haptic("light"); renderColours();
       if (S.phase === "hub") setBoardDesign(isBeginner() ? "plain" : career.board, career.colors);
     };
     $(gid).appendChild(b);
   }
+  if ($("colRandom")) $("colRandom").onclick = () => { career.colors = null; career.colorsChosen = false; save(); renderColours(); if (S.phase === "hub") setBoardDesign(isBeginner() ? "plain" : career.board); };
 }
 function openAvatars(tab) { if (tab) ptab = tab; renderProfile(); $("avatarSheet").hidden = false; }
 function renderProfile() {
@@ -9033,6 +9053,7 @@ function openHub() {
   hubWake();
   if (career.justGraduated) { career.justGraduated = false; save(); setTimeout(() => { sfx.win(); haptic("success"); showInfo(`<div class="lifebig">🎓</div><h2>You're a Rookie!</h2><div class="muted">Bags &amp; Boards is unlocked, your cans can be better than Picnic White now, and you're on this month's season titles. Nice throwing!</div>`); }, 700); }
   else if (career.roughOffer != null && S.kind === "career") setTimeout(offerStarTrade, 900);
+  else if (S.kind === "career" && career.colorNag >= 5 && !career.colors && !career.colorNagOff) setTimeout(offerColors, 900);
   else if (S.kind === "career") setTimeout(offerWelcome, 900);
 
 }

@@ -181,7 +181,7 @@ frameModelMat.color = frameMat.color; // shares the design colour set in setBoar
 let boardDesignId = "";
 // The board on the court, in its owner's colours (colors: { p, s }; fixed boards ignore them).
 function setBoardDesign(id, colors) {
-  const d = boardById(id), cols = d.fixed || d.paint === "plain" ? null : colors || career.colors, key = id + (cols ? "|" + cols.p + "|" + cols.s : "");
+  const d = boardById(id), cols = d.fixed || d.paint === "plain" ? null : colors || career.colors || randomScheme(STORE_SEED + hashStr(id)), key = id + (cols ? "|" + cols.p + "|" + cols.s : "");
   if (key === boardDesignId) return;
   boardDesignId = key;
   const tex = canvasTex(512, 1024, (c, w, h) => paintBoard(c, w, h, d, cols));

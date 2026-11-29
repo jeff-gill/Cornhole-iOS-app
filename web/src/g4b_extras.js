@@ -147,6 +147,17 @@ function showChoice(html, yes, onYes, no = "CANCEL", onNo = null, yesClass = "gr
 // The Welcome Pack: offered after a match in your first 3 days, at most once a day, until you buy it or it ends.
 const WELCOME_MS = 3 * 86400000;
 function welcomeLeft() { if (career.firstSeen == null) { career.firstSeen = clockNow(); save(); } return career.firstSeen + WELCOME_MS - clockNow(); }
+// Every 5 matches without picked colors: a reminder that you can, with a box to stop it.
+function offerColors() {
+  if (S.phase !== "hub" || $("hub").hidden || !$("livesSheet").hidden || career.colors || career.colorNagOff) return;
+  career.colorNag = 0; save();
+  showChoice(`<div class="lifebig">🎨</div><h2>Make it yours</h2><div class="muted center">Pick your own colors for your bags and boards. Until you do, you get random colors each match.</div>
+    <label class="nagoff"><input type="checkbox" id="nagOff"> Don't remind me again</label>`,
+    "PICK COLORS", () => { if ($("nagOff").checked) { career.colorNagOff = true; save(); } openAvatars("colours"); },
+    "NOT NOW", () => { if ($("nagOff").checked) { career.colorNagOff = true; save(); } });
+  // (the sheet closes before the buttons run, so read the box when it's ticked too)
+  $("nagOff").onchange = () => { career.colorNagOff = $("nagOff").checked; save(); };
+}
 function offerWelcome() {
   const it = STORE.find(x => x.id === PID("starterpack"));
   if (S.phase !== "hub" || $("hub").hidden || !it || career.purchases.includes(it.id) || welcomeLeft() <= 0 || career.welcomeDay === bbDay() || !(career.wins + career.losses) || !$("livesSheet").hidden) return;
@@ -212,27 +223,30 @@ let ptab = "settings";
 // The Colours tab: tap a primary (your bags), then a secondary (your painted boards). Saved as you tap.
 const chipBg = id => METAL_COLORS.includes(id) ? `radial-gradient(circle at 32% 28%, #fff 0, ${palHex(id)} 40%, ${id === "gold" ? "#8a6408" : "#7f8794"} 100%)` : palHex(id);
 function renderColours() {
-  const C = career.colors, el = $("ptabColours");
+  const chosen = career.colors, C = chosen || randomScheme(STORE_SEED + 7), el = $("ptabColours");
   el.innerHTML = `<h2>Your colors</h2>
     <div class="colprev"><canvas class="cpbag" width="116" height="116"></canvas><canvas class="cpboard" width="92" height="184"></canvas>
-      <div><b>${palName(C.p)} &amp; ${palName(C.s)}</b><small>Your bags, and every painted board you own. Some boards always keep their own look.</small></div></div>
-    <div class="collbl">PRIMARY · YOUR BAGS<i>${palName(C.p)}</i></div><div class="colgrid" id="colP"></div>
-    <div class="collbl">SECONDARY · YOUR BOARDS<i>${palName(C.s)}</i></div><div class="colgrid" id="colS"></div>
+      <div><b>${chosen ? `${palName(C.p)} &amp; ${palName(C.s)}` : "Random"}</b><small>${chosen ? "Your bags, and every painted board you own. Some boards always keep their own look." : "You get random colors each match. Tap a color to pick your own."}</small></div></div>
+    <div class="collbl">PRIMARY · YOUR BAGS<i>${chosen ? palName(C.p) : ""}</i></div><div class="colgrid" id="colP"></div>
+    <div class="collbl">SECONDARY · YOUR BOARDS<i>${chosen ? palName(C.s) : ""}</i></div><div class="colgrid" id="colS"></div>
+    ${chosen ? `<button class="btn ghost" id="colRandom" style="width:100%;margin-top:12px">🎲 Back to random colors</button>` : ""}
     <div class="colnote">Grayed-out colors are too close to your primary. If an opponent has the same primary, the player whose board is in play keeps theirs and the other switches to their secondary.</div>`;
   paintBag(el.querySelector(".cpbag").getContext("2d"), 116, 116, { ...bagById(career.bag), c: palHex(C.p) });
   const bd = boardById(career.board), demo = bd.fixed ? boardById("chev") : bd; // (a fixed board doesn't show your colours: show a painted one)
   paintBoard(el.querySelector(".cpboard").getContext("2d"), 92, 184, demo, C);
   for (const [gid, key] of [["colP", "p"], ["colS", "s"]]) for (const [id, name] of PALETTE) {
-    const b = document.createElement("button"); b.className = "colchip" + (C[key] === id ? " on" : ""); b.style.background = chipBg(id); b.title = name; b.setAttribute("aria-label", name);
-    if (key === "s" && tooClose(C.p, id)) b.disabled = true;
+    const b = document.createElement("button"); b.className = "colchip" + (chosen && C[key] === id ? " on" : ""); b.style.background = chipBg(id); b.title = name; b.setAttribute("aria-label", name);
+    if (key === "s" && chosen && tooClose(C.p, id)) b.disabled = true;
     b.onclick = () => {
-      const n = { ...career.colors, [key]: id };
+      const n = { ...(career.colors || (key === "s" ? randomScheme(hashStr(id) + 3) : { p: id, s: "navy" })), [key]: id };
+      if (key === "s" && tooClose(n.p, n.s)) n.p = PALETTE.map(q => q[0]).find(x => !tooClose(x, n.s)); // (first pick is a secondary: a primary that fits it)
       if (key === "p" && tooClose(n.p, n.s)) n.s = PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x) && x === "white") || PALETTE.map(q => q[0]).find(x => !tooClose(n.p, x)); // (a secondary that now clashes moves out of the way)
-      career.colors = n; save(); sfx.tick(); haptic("light"); renderColours();
+      career.colors = n; career.colorsChosen = true; save(); sfx.tick(); haptic("light"); renderColours();
       if (S.phase === "hub") setBoardDesign(isBeginner() ? "plain" : career.board, career.colors);
     };
     $(gid).appendChild(b);
   }
+  if ($("colRandom")) $("colRandom").onclick = () => { career.colors = null; career.colorsChosen = false; save(); renderColours(); if (S.phase === "hub") setBoardDesign(isBeginner() ? "plain" : career.board); };
 }
 function openAvatars(tab) { if (tab) ptab = tab; renderProfile(); $("avatarSheet").hidden = false; }
 function renderProfile() {
