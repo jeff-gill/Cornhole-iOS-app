@@ -3576,7 +3576,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795990643`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795990974`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5090,7 +5090,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795990643`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795990974`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5101,7 +5101,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795990643`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795990974`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -6156,7 +6156,6 @@ function holeColor(c, d, cols, hx, hy, s) {
   const px = c.getImageData(Math.round(hx + (HR + 0.05) * s), Math.round(hy), 1, 1).data;
   return `rgb(${px[0]},${px[1]},${px[2]})`;
 }
-let lastHoleColor = "#c89a62";
 function paintBoard(c, w, h, design, colors) {
   const r = rng(5), s = w / 2; // pixels per foot
   const g = c.createLinearGradient(0, 0, w, 0);
@@ -6243,17 +6242,19 @@ function paintBoard(c, w, h, design, colors) {
   c.strokeStyle = d.a === "#151515" ? d.b : d.a; c.lineWidth = 0.04 * s; c.strokeRect(0.1 * s, 0.1 * s, w - 0.2 * s, h - 0.2 * s);
   // round the hole: a full circle in the board's background colour (painted boards: your secondary; the others: the
   // colour the design has right beside the hole), so the hole looks cut cleanly into the board
-  c.globalAlpha = 1; c.fillStyle = lastHoleColor = holeColor(c, d, cols, hx, hy, s); c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.fill();
+  c.globalAlpha = 1; c.fillStyle = holeColor(c, d, cols, hx, hy, s); c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.fill();
   c.restore();
   if (!["gold", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
   // keep the hole area readable on busy designs
   const sh = c.createLinearGradient(0, 0, w * 0.8, h * 0.6);
   sh.addColorStop(0, "rgba(255,255,255,.18)"); sh.addColorStop(0.5, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(0,0,0,.05)");
   c.fillStyle = sh; c.fillRect(0, 0, w, h);
+  // the hole is see-through in pictures (the shop, the board check), so it shows what's behind; on the court the
+  // board's real hole is cut a little wider, so this never shows there
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; c.beginPath(); c.arc(hx, hy, (HR - 0.015) * s, 0, 7); c.fill(); c.globalCompositeOperation = "source-over";
 }
 const boardTopMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
 const frameMat = new THREE.MeshStandardMaterial({ color: 0x1f3a6e, roughness: 0.55 });
-const holeEdgeMat = new THREE.MeshStandardMaterial({ color: 0xc89a62, roughness: 0.7 }); // the top's cut edges, the hole's inside wall among them
 const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc93a, roughness: 0.4 });
 const frameModelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 frameModelMat.color = frameMat.color; // shares the design colour set in setBoardDesign
@@ -6268,8 +6269,6 @@ function setBoardDesign(id, colors) {
   if (boardTopMat.map) boardTopMat.map.dispose();
   boardTopMat.map = tex; boardTopMat.needsUpdate = true;
   if (typeof toonState !== "undefined" && toonState && toonState.cache.has(boardTopMat)) toonSync(toonState.cache.get(boardTopMat), boardTopMat); // (the cartoon copy gets the new paint at once)
-  holeEdgeMat.color.set(lastHoleColor); // (the hole's inside wall, in the colour round the hole: paintBoard just set it)
-  if (typeof toonState !== "undefined" && toonState && toonState.cache.has(holeEdgeMat)) toonSync(toonState.cache.get(holeEdgeMat), holeEdgeMat);
   if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(boardAccent(cols.p)); } // the sides: main colour, with a primary pinstripe
   else if (d.paint === "icon") { frameMat.color.set("#c99a5c"); stripeMat.color.set("#d40d0d"); } // (natural wood sides, red pinstripe)
   else { frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b); }
@@ -6283,7 +6282,7 @@ function makeBoard() {
   const hole = new THREE.Path(); hole.absarc(0, HOLE.y - FY, HR, 0, Math.PI * 2, true); shape.holes.push(hole);
   const topGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 2, curveSegments: 48 });
   topGeo.rotateX(-Math.PI / 2);
-  const top = new THREE.Mesh(topGeo, [boardTopMat, holeEdgeMat]);
+  const top = new THREE.Mesh(topGeo, [boardTopMat, new THREE.MeshStandardMaterial({ color: 0xc89a62, roughness: 0.7 })]);
   top.castShadow = true; top.receiveShadow = true; tilt.add(top);
   const L = BY - FY;
   for (const [geo, x, z] of [[new THREE.BoxGeometry(0.08, 0.3, L), HW - 0.04, -L / 2], [new THREE.BoxGeometry(0.08, 0.3, L), -HW + 0.04, -L / 2],
@@ -6291,10 +6290,7 @@ function makeBoard() {
     const m = new THREE.Mesh(geo, frameMat); m.position.set(x, -0.15, z); m.castShadow = true; m.receiveShadow = true; m.userData.simple = "frame"; tilt.add(m);
   }
   for (const x of [HW + 0.002, -HW - 0.002]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.035, L - 0.3), stripeMat); s.position.set(x, -0.1, -L / 2); tilt.add(s); }
-  const tube = new THREE.Mesh(new THREE.CylinderGeometry(HR, HR, 0.4, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x120c08, side: THREE.BackSide }));
-  tube.position.set(0, -0.15, -(HOLE.y - FY)); tilt.add(tube);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(HR, 32), new THREE.MeshBasicMaterial({ color: 0x050302 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.32, -(HOLE.y - FY)); tilt.add(floor);
+  // (the hole is open: through it you see the ground under the board, like a real one)
   const legMat = new THREE.MeshStandardMaterial({ color: 0x9c6f3d, roughness: 0.8 });
   for (const x of [-HW + 0.12, HW - 0.12]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, BH - 0.2, 0.28), legMat); leg.position.set(x, (BH - 0.2) / 2, -(L - 0.4)); leg.castShadow = true; leg.userData.simple = "legs"; g.add(leg); }
   upgradeBoard(g, tilt);
@@ -6436,7 +6432,7 @@ function makeTarget(color) {
 const finishMarker = makeTarget(NEON_G), landingMarker = makeTarget(NEON_Y);
 scene.add(finishMarker, landingMarker);
 const dotTex = canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
-let zoneMesh = null, zoneLine = null, slideLine = null, pushLine = null, ghostA = null, ghostB = null, arcLine = null;
+let zoneMesh = null, zoneLine = null, slideLine = null, pushLine = null, arcLine = null;
 function disposeGuide(o) { if (!o) return; guides.remove(o); o.geometry.dispose(); }
 // Solid, thick guide lines (a thin tube along the points), drawn over everything so they never hide in the board.
 const guideMats = new Map();
@@ -6465,18 +6461,11 @@ function solidLine(points, color, radius, opacity = 0.95, taper = 1) {
   const m = new THREE.Mesh(geo, guideMat(color, opacity));
   m.renderOrder = 6; m.frustumCulled = false; return m;
 }
-function ghostSquare(p, color) { // where a bag will come to rest: a solid square outline on the board
-  const h = BAG / 2, pts = [[-h, -h], [h, -h], [h, h], [-h, h], [-h, -h]].map(([dx, dy]) => { const q = { x: p.x + dx, y: p.y + dy }; return W(q.x, q.y, surfaceAt(q) + 0.005); });
-  const g = new THREE.Group();
-  for (let i = 0; i < 4; i++) { const seg = solidLine([pts[i], pts[i + 1]], color, 0.022); g.add(seg); }
-  g.geometry = { dispose: () => g.children.forEach(c => c.geometry.dispose()) };
-  return g;
-}
 let shownPlan = -1, shownPhase = "";
 function rebuildGuides() {
   shownPlan = S.planVersion; shownPhase = S.phase;
-  for (const o of [zoneMesh, zoneLine, slideLine, pushLine, ghostA, ghostB, arcLine]) disposeGuide(o);
-  zoneMesh = zoneLine = slideLine = pushLine = ghostA = ghostB = arcLine = null;
+  for (const o of [zoneMesh, zoneLine, slideLine, pushLine, arcLine]) disposeGuide(o);
+  zoneMesh = zoneLine = slideLine = pushLine = arcLine = null;
   const visible = S.plan && ["aiming", "throw", "cpu", "remote"].includes(S.phase);
   finishMarker.visible = !!(visible && S.end);
   landingMarker.visible = !!(visible && S.landing);
@@ -6504,11 +6493,9 @@ function rebuildGuides() {
   const pv = S.prev;
   if (pv.slide.length > 1) {
     slideLine = solidLine(pv.slide.map(p => W(p.x, p.y, surfaceAt(p) + 0.01)), 0xffffff, 0.035); if (slideLine) guides.add(slideLine);
-    if (pv.outcome !== "inHole") { ghostA = ghostSquare(pv.end, 0xffffff); guides.add(ghostA); }
   }
   if (pv.pushPath.length > 1) {
     pushLine = solidLine(pv.pushPath.map(p => W(p.x, p.y, surfaceAt(p) + 0.01)), 0xffc93a, 0.035); if (pushLine) guides.add(pushLine);
-    if (pv.pushOutcome !== "inHole") { ghostB = ghostSquare(pv.pushEnd, 0xffc93a); guides.add(ghostB); }
   }
   // the flight: one solid arc from the hand to where it lands
   const arc = []; let last = null;
