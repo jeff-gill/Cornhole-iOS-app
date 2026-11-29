@@ -804,6 +804,16 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: rgba(255,255,255,.06); border: 3px solid rgba(255,255,255,.12); border-radius: 16px; padding: 10px; }
 .item.eq { border-color: var(--go); }
 .item canvas { width: 64px; height: 64px; border-radius: 12px; }
+.item canvas.tapprev { cursor: zoom-in; }
+.prevart { display: grid; place-items: center; height: 300px; margin: 10px 0 12px; perspective: 700px; }
+.prevart .prevbag { width: 210px; height: 210px; border-radius: 34px; transform: rotate(-8deg); box-shadow: 0 16px 24px rgba(0,0,0,.45); }
+.prevart .prevboard { width: 140px; height: 280px; border-radius: 6px; border: 7px solid #8a5a2a; transform: rotateX(28deg); box-shadow: 0 22px 26px rgba(0,0,0,.45); }
+.prevrow { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.prevlbl { font-weight: 900; font-size: 15px; color: var(--ink-dim); transition: color .2s; } .prevlbl.lit { color: #fff; }
+.prevswitch { position: relative; width: 62px; height: 34px; border-radius: 17px; border: 2px solid #fff; background: rgba(255,255,255,.18); padding: 0; transition: background .2s; }
+.prevswitch i { position: absolute; left: 2px; top: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.3); transition: transform .2s cubic-bezier(.3,1.5,.5,1); }
+.prevswitch.on { background: var(--go); } .prevswitch.on i { transform: translateX(28px); }
+.prevbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .prevbtns .btn:only-child { grid-column: 1 / -1; }
 .item h4 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
 .stat { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-dim); }
 .stat span { width: 62px; }
@@ -3561,7 +3571,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795979800`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795980553`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5075,7 +5085,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795979800`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795980553`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5086,7 +5096,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795979800`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795980553`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -6219,8 +6229,10 @@ function paintBoard(c, w, h, design, colors) {
     c.strokeStyle = d.b; c.lineWidth = 5; for (let k = -h; k < w + h; k += 90) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + h * 0.5, h * 0.5); c.stroke(); }
   }
   c.strokeStyle = d.a === "#151515" ? d.b : d.a; c.lineWidth = 0.04 * s; c.strokeRect(0.1 * s, 0.1 * s, w - 0.2 * s, h - 0.2 * s);
+  if (window.__holeMock && cols) { c.globalAlpha = 1; c.fillStyle = d.b; c.beginPath(); c.arc(hx, hy, (HR + 0.13) * s, 0, 7); c.fill(); }
+  else {
   c.strokeStyle = d.b === "#ffffff" ? "#ffc93a" : d.b; c.lineWidth = 0.06 * s; c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.stroke();
-  c.strokeStyle = d.a; c.lineWidth = 0.03 * s; c.beginPath(); c.arc(hx, hy, (HR + 0.17) * s, 0, 7); c.stroke();
+  c.strokeStyle = d.a; c.lineWidth = 0.03 * s; c.beginPath(); c.arc(hx, hy, (HR + 0.17) * s, 0, 7); c.stroke(); }
   c.restore();
   if (!["gold", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
   // keep the hole area readable on busy designs
@@ -6230,6 +6242,7 @@ function paintBoard(c, w, h, design, colors) {
 }
 const boardTopMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
 const frameMat = new THREE.MeshStandardMaterial({ color: 0x1f3a6e, roughness: 0.55 });
+const holeEdgeMat = new THREE.MeshStandardMaterial({ color: 0xc89a62, roughness: 0.7 });
 const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc93a, roughness: 0.4 });
 const frameModelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 frameModelMat.color = frameMat.color; // shares the design colour set in setBoardDesign
@@ -6244,6 +6257,8 @@ function setBoardDesign(id, colors) {
   if (boardTopMat.map) boardTopMat.map.dispose();
   boardTopMat.map = tex; boardTopMat.needsUpdate = true;
   if (typeof toonState !== "undefined" && toonState && toonState.cache.has(boardTopMat)) toonSync(toonState.cache.get(boardTopMat), boardTopMat); // (the cartoon copy gets the new paint at once)
+  holeEdgeMat.color.set(window.__holeMock && cols ? palHex(cols.s) : 0xc89a62);
+  if (typeof toonState !== "undefined" && toonState && toonState.cache.has(holeEdgeMat)) toonSync(toonState.cache.get(holeEdgeMat), holeEdgeMat);
   if (cols) { frameMat.color.set(palHex(cols.s)); stripeMat.color.set(boardAccent(cols.p)); } // the sides: main colour, with a primary pinstripe
   else if (d.paint === "icon") { frameMat.color.set("#c99a5c"); stripeMat.color.set("#d40d0d"); } // (natural wood sides, red pinstripe)
   else { frameMat.color.set(d.a === "#151515" ? "#151515" : d.a); stripeMat.color.set(d.b === "#ffffff" ? "#ffc93a" : d.b); }
@@ -6257,7 +6272,7 @@ function makeBoard() {
   const hole = new THREE.Path(); hole.absarc(0, HOLE.y - FY, HR, 0, Math.PI * 2, true); shape.holes.push(hole);
   const topGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 2, curveSegments: 48 });
   topGeo.rotateX(-Math.PI / 2);
-  const top = new THREE.Mesh(topGeo, [boardTopMat, new THREE.MeshStandardMaterial({ color: 0xc89a62, roughness: 0.7 })]);
+  const top = new THREE.Mesh(topGeo, [boardTopMat, holeEdgeMat]);
   top.castShadow = true; top.receiveShadow = true; tilt.add(top);
   const L = BY - FY;
   for (const [geo, x, z] of [[new THREE.BoxGeometry(0.08, 0.3, L), HW - 0.04, -L / 2], [new THREE.BoxGeometry(0.08, 0.3, L), -HW + 0.04, -L / 2],
@@ -9230,6 +9245,33 @@ function swatch(item, kind) {
   else { ctx.save(); ctx.scale(0.5, 0.5); ctx.translate(64, 0); const tmp = document.createElement("canvas"); tmp.width = 128; tmp.height = 256; paintBoard(tmp.getContext("2d"), 128, 256, item); ctx.drawImage(tmp, 0, 0); ctx.restore(); }
   return c;
 }
+// Store preview: tap a bag or board in the shop to see it large, with a switch between random colours and yours.
+// The switch is the shop's own "My colors" setting, so the list behind follows it. Its button does what the row's does.
+function openItemPreview(it, kind, rowBtn) {
+  const painted = kind === "bags" ? !it.premium : !(it.fixed || it.paint === "plain");
+  const draw = () => {
+    const box = $("prevArt"); box.innerHTML = "";
+    const c = document.createElement("canvas");
+    if (kind === "bags") { c.width = c.height = 320; paintBag(c.getContext("2d"), 320, 320, it.premium ? it : { ...it, c: palHex(boardColors(it).p) }); c.className = "prevbag"; }
+    else { c.width = 240; c.height = 480; paintBoard(c.getContext("2d"), 240, 480, it); c.className = "prevboard"; const f = boardColors(it); if (painted) c.style.borderColor = palHex(f.s); }
+    box.appendChild(c);
+    const sw = $("prevSwitch"); if (sw) { sw.classList.toggle("on", boardMine); sw.setAttribute("aria-checked", boardMine ? "true" : "false"); }
+    for (const l of document.querySelectorAll("#livesBody .prevlbl")) l.classList.toggle("lit", (l.dataset.side === "1") === boardMine);
+  };
+  const stats = kind === "bags" ? `${FEEL[it.feel].label} slide · Accuracy ${it.acc} · Control ${it.ctrl} · Spin ${it.spin}` : `Surface: ${SURF_NAMES[it.surf || 0]} · Bounce: ${BOUNCE_NAMES[it.bounce || 0]}`;
+  $("livesBody").innerHTML = `<h2 style="margin:0 0 4px">${esc(it.name)}</h2><div class="muted" style="font-size:13px">${stats}</div>
+    <div id="prevArt" class="prevart ${kind}"></div>
+    ${painted ? `<div class="prevrow"><span class="prevlbl" data-side="0">🎲 Random</span><button id="prevSwitch" class="prevswitch" role="switch" aria-label="Show in my colors"><i></i></button><span class="prevlbl" data-side="1">🎨 My colors</span></div>
+      ${career.colors ? "" : `<div class="muted" style="font-size:12px;margin-top:6px">You haven't picked colors yet, so yours change each match. <button class="linkbtn" id="prevPick">Pick my colors</button></div>`}`
+    : `<div class="muted" style="font-size:13px;margin-top:4px">${kind === "bags" ? "These bags" : "This board"} always ${kind === "bags" ? "look" : "looks"} like this.</div>`}
+    <div class="prevbtns"><button class="btn" id="prevClose">CLOSE</button>${rowBtn && !rowBtn.disabled ? `<button class="${rowBtn.className}" id="prevAct">${rowBtn.innerHTML}</button>` : ""}</div>`;
+  if ($("prevSwitch")) $("prevSwitch").onclick = () => { boardMine = !boardMine; sfx.tick(); haptic("light"); draw(); renderShop(); };
+  for (const l of document.querySelectorAll("#livesBody .prevlbl")) l.onclick = () => { if ((l.dataset.side === "1") !== boardMine) $("prevSwitch").click(); };
+  if ($("prevPick")) $("prevPick").onclick = () => { $("livesSheet").hidden = true; closePages(); openAvatars("colours"); $("avatarSheet").classList.add("noback"); };
+  $("prevClose").onclick = () => { $("livesSheet").hidden = true; };
+  if ($("prevAct")) $("prevAct").onclick = () => { $("livesSheet").hidden = true; rowBtn.click(); };
+  draw(); $("livesSheet").hidden = false;
+}
 // ── Real-money store. Inside the iPhone app purchases go through Apple (StoreKit, via the native bridge); in a browser
 // the buttons explain that.
 const storePrices = {};
@@ -9345,12 +9387,12 @@ function renderShop() {
   for (const it of items) {
     const owned = (shopTab === "bags" ? career.bags : career.boards).includes(it.id), equipped = (shopTab === "bags" ? career.bag : career.board) === it.id;
     const row = document.createElement("div"); row.className = "item" + (equipped ? " eq" : "");
+    const btn = document.createElement("button");
     row.insertAdjacentHTML("beforeend", itemBadge(shopTab === "bags" ? "bag" : "board", it.id));
-    row.appendChild(swatch(it, shopTab));
+    const sw = swatch(it, shopTab); sw.classList.add("tapprev"); sw.onclick = () => openItemPreview(it, shopTab, btn); row.appendChild(sw);
     const stats = shopTab === "bags" ? ["acc", "ctrl", "spin"].map((k, i) => `<div class="stat"><span>${["Accuracy", "Control", "Spin"][i]}</span>${[1, 2, 3, 4, 5].map(n => `<i class="${n <= it[k] ? "on" : ""}"></i>`).join("")}</div>`).join("") + `<span class="tagfeel">${FEEL[it.feel].label} slide</span>` : `<span class="tagfeel">Surface: ${SURF_NAMES[it.surf || 0]}</span> <span class="tagfeel">Bounce: ${BOUNCE_NAMES[it.bounce || 0]}</span>`;
     const info = document.createElement("div"); info.innerHTML = `<h4>${esc(it.name)}${it.premium ? ' <span class="tagfeel" style="background:#ff2e88">EXCLUSIVE</span>' : ""}</h4>${stats}${owned ? "" : cardProgress(catByKey(shopTab === "bags" ? "bag" : "board"), it)}`;
     row.appendChild(info);
-    const btn = document.createElement("button");
     if (it.premium === "bullseye" && !owned) { // can't be bought: won by sinking the hole on Hole-in-One Sunday
       btn.className = "btn"; btn.innerHTML = "WIN IT<br><small>⛳ Sundays</small>";
       btn.onclick = () => { $("shop").hidden = true; renderBBSheet(); };

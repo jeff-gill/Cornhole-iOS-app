@@ -702,6 +702,33 @@ function swatch(item, kind) {
   else { ctx.save(); ctx.scale(0.5, 0.5); ctx.translate(64, 0); const tmp = document.createElement("canvas"); tmp.width = 128; tmp.height = 256; paintBoard(tmp.getContext("2d"), 128, 256, item); ctx.drawImage(tmp, 0, 0); ctx.restore(); }
   return c;
 }
+// Store preview: tap a bag or board in the shop to see it large, with a switch between random colours and yours.
+// The switch is the shop's own "My colors" setting, so the list behind follows it. Its button does what the row's does.
+function openItemPreview(it, kind, rowBtn) {
+  const painted = kind === "bags" ? !it.premium : !(it.fixed || it.paint === "plain");
+  const draw = () => {
+    const box = $("prevArt"); box.innerHTML = "";
+    const c = document.createElement("canvas");
+    if (kind === "bags") { c.width = c.height = 320; paintBag(c.getContext("2d"), 320, 320, it.premium ? it : { ...it, c: palHex(boardColors(it).p) }); c.className = "prevbag"; }
+    else { c.width = 240; c.height = 480; paintBoard(c.getContext("2d"), 240, 480, it); c.className = "prevboard"; const f = boardColors(it); if (painted) c.style.borderColor = palHex(f.s); }
+    box.appendChild(c);
+    const sw = $("prevSwitch"); if (sw) { sw.classList.toggle("on", boardMine); sw.setAttribute("aria-checked", boardMine ? "true" : "false"); }
+    for (const l of document.querySelectorAll("#livesBody .prevlbl")) l.classList.toggle("lit", (l.dataset.side === "1") === boardMine);
+  };
+  const stats = kind === "bags" ? `${FEEL[it.feel].label} slide · Accuracy ${it.acc} · Control ${it.ctrl} · Spin ${it.spin}` : `Surface: ${SURF_NAMES[it.surf || 0]} · Bounce: ${BOUNCE_NAMES[it.bounce || 0]}`;
+  $("livesBody").innerHTML = `<h2 style="margin:0 0 4px">${esc(it.name)}</h2><div class="muted" style="font-size:13px">${stats}</div>
+    <div id="prevArt" class="prevart ${kind}"></div>
+    ${painted ? `<div class="prevrow"><span class="prevlbl" data-side="0">🎲 Random</span><button id="prevSwitch" class="prevswitch" role="switch" aria-label="Show in my colors"><i></i></button><span class="prevlbl" data-side="1">🎨 My colors</span></div>
+      ${career.colors ? "" : `<div class="muted" style="font-size:12px;margin-top:6px">You haven't picked colors yet, so yours change each match. <button class="linkbtn" id="prevPick">Pick my colors</button></div>`}`
+    : `<div class="muted" style="font-size:13px;margin-top:4px">${kind === "bags" ? "These bags" : "This board"} always ${kind === "bags" ? "look" : "looks"} like this.</div>`}
+    <div class="prevbtns"><button class="btn" id="prevClose">CLOSE</button>${rowBtn && !rowBtn.disabled ? `<button class="${rowBtn.className}" id="prevAct">${rowBtn.innerHTML}</button>` : ""}</div>`;
+  if ($("prevSwitch")) $("prevSwitch").onclick = () => { boardMine = !boardMine; sfx.tick(); haptic("light"); draw(); renderShop(); };
+  for (const l of document.querySelectorAll("#livesBody .prevlbl")) l.onclick = () => { if ((l.dataset.side === "1") !== boardMine) $("prevSwitch").click(); };
+  if ($("prevPick")) $("prevPick").onclick = () => { $("livesSheet").hidden = true; closePages(); openAvatars("colours"); $("avatarSheet").classList.add("noback"); };
+  $("prevClose").onclick = () => { $("livesSheet").hidden = true; };
+  if ($("prevAct")) $("prevAct").onclick = () => { $("livesSheet").hidden = true; rowBtn.click(); };
+  draw(); $("livesSheet").hidden = false;
+}
 // ── Real-money store. Inside the iPhone app purchases go through Apple (StoreKit, via the native bridge); in a browser
 // the buttons explain that.
 const storePrices = {};
@@ -817,12 +844,12 @@ function renderShop() {
   for (const it of items) {
     const owned = (shopTab === "bags" ? career.bags : career.boards).includes(it.id), equipped = (shopTab === "bags" ? career.bag : career.board) === it.id;
     const row = document.createElement("div"); row.className = "item" + (equipped ? " eq" : "");
+    const btn = document.createElement("button");
     row.insertAdjacentHTML("beforeend", itemBadge(shopTab === "bags" ? "bag" : "board", it.id));
-    row.appendChild(swatch(it, shopTab));
+    const sw = swatch(it, shopTab); sw.classList.add("tapprev"); sw.onclick = () => openItemPreview(it, shopTab, btn); row.appendChild(sw);
     const stats = shopTab === "bags" ? ["acc", "ctrl", "spin"].map((k, i) => `<div class="stat"><span>${["Accuracy", "Control", "Spin"][i]}</span>${[1, 2, 3, 4, 5].map(n => `<i class="${n <= it[k] ? "on" : ""}"></i>`).join("")}</div>`).join("") + `<span class="tagfeel">${FEEL[it.feel].label} slide</span>` : `<span class="tagfeel">Surface: ${SURF_NAMES[it.surf || 0]}</span> <span class="tagfeel">Bounce: ${BOUNCE_NAMES[it.bounce || 0]}</span>`;
     const info = document.createElement("div"); info.innerHTML = `<h4>${esc(it.name)}${it.premium ? ' <span class="tagfeel" style="background:#ff2e88">EXCLUSIVE</span>' : ""}</h4>${stats}${owned ? "" : cardProgress(catByKey(shopTab === "bags" ? "bag" : "board"), it)}`;
     row.appendChild(info);
-    const btn = document.createElement("button");
     if (it.premium === "bullseye" && !owned) { // can't be bought: won by sinking the hole on Hole-in-One Sunday
       btn.className = "btn"; btn.innerHTML = "WIN IT<br><small>⛳ Sundays</small>";
       btn.onclick = () => { $("shop").hidden = true; renderBBSheet(); };

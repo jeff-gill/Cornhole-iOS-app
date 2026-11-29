@@ -796,6 +796,16 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: rgba(255,255,255,.06); border: 3px solid rgba(255,255,255,.12); border-radius: 16px; padding: 10px; }
 .item.eq { border-color: var(--go); }
 .item canvas { width: 64px; height: 64px; border-radius: 12px; }
+.item canvas.tapprev { cursor: zoom-in; }
+.prevart { display: grid; place-items: center; height: 300px; margin: 10px 0 12px; perspective: 700px; }
+.prevart .prevbag { width: 210px; height: 210px; border-radius: 34px; transform: rotate(-8deg); box-shadow: 0 16px 24px rgba(0,0,0,.45); }
+.prevart .prevboard { width: 140px; height: 280px; border-radius: 6px; border: 7px solid #8a5a2a; transform: rotateX(28deg); box-shadow: 0 22px 26px rgba(0,0,0,.45); }
+.prevrow { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.prevlbl { font-weight: 900; font-size: 15px; color: var(--ink-dim); transition: color .2s; } .prevlbl.lit { color: #fff; }
+.prevswitch { position: relative; width: 62px; height: 34px; border-radius: 17px; border: 2px solid #fff; background: rgba(255,255,255,.18); padding: 0; transition: background .2s; }
+.prevswitch i { position: absolute; left: 2px; top: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.3); transition: transform .2s cubic-bezier(.3,1.5,.5,1); }
+.prevswitch.on { background: var(--go); } .prevswitch.on i { transform: translateX(28px); }
+.prevbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .prevbtns .btn:only-child { grid-column: 1 / -1; }
 .item h4 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
 .stat { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-dim); }
 .stat span { width: 62px; }
