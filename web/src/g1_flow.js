@@ -853,7 +853,7 @@ function cpuTurn() {
 function cpuPace() {
   // aiming (looking, then placing its markers) usually takes 1 to 5 seconds; now and then (1 in 7) it takes longer,
   // but the whole turn, with its wind-up of about 2 seconds, is never more than 15 seconds
-  const aimTime = Math.random() < 1 / 7 ? 5 + Math.random() * 7.5 : 1 + 4 * Math.random() ** 1.3, wind = Math.max(1.2, aimTime);
+  const aimTime = Math.random() < 1 / 7 ? 5 + Math.random() * 6.5 : 1 + 4 * Math.random() ** 1.3, wind = Math.max(1.2, aimTime);
   const aim = Math.min(wind - 0.6, 0.7 + Math.random() * 1.1), think = Math.max(0.3, wind - aim - (0.1 + Math.random() * 0.3));
   return { think, aim: Math.max(0.4, wind - think - 0.2), wind };
 }
