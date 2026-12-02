@@ -112,6 +112,13 @@ const STORE = [
   { id: PID("bullseye.1"), kind: "throws", throws: 1, price: "$0.99", title: "1 Bullseye throw", hidden: true },
   { id: PID("bullseye.3"), kind: "throws", throws: 3, price: "$1.99", title: "3 Bullseye throws", hidden: true },
   { id: PID("bullseye.5"), kind: "throws", throws: 5, price: "$2.99", title: "5 Bullseye throws", hidden: true },
+  // Tips: nothing to unlock, just a thank-you. Shown only in the Tip Jar popup.
+  { id: PID("tip.1"), kind: "tip", price: "$0.99", title: "Lemonade", icon: "🍋", hidden: true },
+  { id: PID("tip.3"), kind: "tip", price: "$2.99", title: "Hot Dog", icon: "🌭", hidden: true },
+  { id: PID("tip.5"), kind: "tip", price: "$4.99", title: "Burger & Fries", icon: "🍔", hidden: true },
+  { id: PID("tip.20"), kind: "tip", price: "$19.99", title: "Backyard BBQ", icon: "🍖", hidden: true },
+  { id: PID("tip.50"), kind: "tip", price: "$49.99", title: "New Set of Boards", icon: "🪵", hidden: true },
+  { id: PID("tip.100"), kind: "tip", price: "$99.99", title: "Championship Trophy", icon: "🏆", hidden: true },
   { id: PID("trails"), kind: "once", price: "$2.99", title: "Trail Pack", grants: ["trail:ice", "trail:stars", "trail:rainbow"], blurb: "Ice, Stars and Rainbow throw trails" },
 ];
 // Throw effects: a trail behind your bag in flight (shop "Throw" tab).
@@ -330,6 +337,7 @@ function grantPurchase(id, restored) {
   if (item.kind === "caps") { if (!restored) career.caps += item.caps; save(); return item; }
   if (item.kind === "spins") { if (!restored) career.spins = (career.spins || 0) + item.spins; save(); return item; }
   if (item.kind === "throws") { if (!restored) bbState().extra += item.throws; save(); return item; }
+  if (item.kind === "tip") { if (!restored) career.tips = (career.tips || 0) + 1; save(); return item; }
   if (item.kind === "can") { // a bought can waits outside the cooler if it's full
     if (!restored) stashCan({ id: item.can, court: VENUES.reduce((m, v, i) => (venueUnlocked(i) ? i : m), 0), paid: true, coins: paidCanCoins(item) });
     save(); return item;
