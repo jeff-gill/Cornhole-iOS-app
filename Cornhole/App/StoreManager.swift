@@ -34,6 +34,12 @@ final class StoreManager {
         "com.lawnchairgames.cornhole.bullseye.1",
         "com.lawnchairgames.cornhole.bullseye.3",
         "com.lawnchairgames.cornhole.bullseye.5",
+        "com.lawnchairgames.cornhole.tip.1",
+        "com.lawnchairgames.cornhole.tip.3",
+        "com.lawnchairgames.cornhole.tip.5",
+        "com.lawnchairgames.cornhole.tip.20",
+        "com.lawnchairgames.cornhole.tip.50",
+        "com.lawnchairgames.cornhole.tip.100",
     ]
 
     weak var webView: WKWebView?

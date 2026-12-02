@@ -1009,6 +1009,14 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
   .item .btn { min-width: 0; padding: 8px 9px; font-size: 14px; }
   .item h4 { font-size: 16px; }
 }
+.storeitem.tipjar{display:flex;align-items:center;gap:12px;cursor:pointer}
+.storeitem.tipjar .ic{font-size:38px}
+.storeitem.tipjar>div:nth-child(2){flex:1}
+.tipgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.tipbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:2px solid var(--deck-edge);background:var(--deck-2);color:#fff;font:inherit;cursor:pointer}
+.tipbtn .ic{font-size:30px}
+.tipbtn b{font-size:17px;color:#ffd84a}
+.tipbtn small{font-size:11px;color:var(--ink-dim);line-height:1.1}
 </style>
 
 <div id="app">
@@ -1792,6 +1800,13 @@ const STORE = [
   { id: PID("bullseye.1"), kind: "throws", throws: 1, price: "$0.99", title: "1 Bullseye throw", hidden: true },
   { id: PID("bullseye.3"), kind: "throws", throws: 3, price: "$1.99", title: "3 Bullseye throws", hidden: true },
   { id: PID("bullseye.5"), kind: "throws", throws: 5, price: "$2.99", title: "5 Bullseye throws", hidden: true },
+  // Tips: nothing to unlock, just a thank-you. Shown only in the Tip Jar popup.
+  { id: PID("tip.1"), kind: "tip", price: "$0.99", title: "Lemonade", icon: "🍋", hidden: true },
+  { id: PID("tip.3"), kind: "tip", price: "$2.99", title: "Hot Dog", icon: "🌭", hidden: true },
+  { id: PID("tip.5"), kind: "tip", price: "$4.99", title: "Burger & Fries", icon: "🍔", hidden: true },
+  { id: PID("tip.20"), kind: "tip", price: "$19.99", title: "Backyard BBQ", icon: "🍖", hidden: true },
+  { id: PID("tip.50"), kind: "tip", price: "$49.99", title: "New Set of Boards", icon: "🪵", hidden: true },
+  { id: PID("tip.100"), kind: "tip", price: "$99.99", title: "Championship Trophy", icon: "🏆", hidden: true },
   { id: PID("trails"), kind: "once", price: "$2.99", title: "Trail Pack", grants: ["trail:ice", "trail:stars", "trail:rainbow"], blurb: "Ice, Stars and Rainbow throw trails" },
 ];
 // Throw effects: a trail behind your bag in flight (shop "Throw" tab).
@@ -2010,6 +2025,7 @@ function grantPurchase(id, restored) {
   if (item.kind === "caps") { if (!restored) career.caps += item.caps; save(); return item; }
   if (item.kind === "spins") { if (!restored) career.spins = (career.spins || 0) + item.spins; save(); return item; }
   if (item.kind === "throws") { if (!restored) bbState().extra += item.throws; save(); return item; }
+  if (item.kind === "tip") { if (!restored) career.tips = (career.tips || 0) + 1; save(); return item; }
   if (item.kind === "can") { // a bought can waits outside the cooler if it's full
     if (!restored) stashCan({ id: item.can, court: VENUES.reduce((m, v, i) => (venueUnlocked(i) ? i : m), 0), paid: true, coins: paidCanCoins(item) });
     save(); return item;
@@ -3572,7 +3588,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1795993198`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796249417`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5086,7 +5102,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1795993198`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796249417`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5097,7 +5113,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1795993198`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796249417`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -9343,10 +9359,25 @@ window.__purchaseComplete = (id, ok, message, restored) => {
   if (pendingBuy === id) pendingBuy = null;
   if (ok) {
     const item = grantPurchase(id, !!restored);
-    if (item && !restored) { shopMsg = item.kind === "coins" ? `+${item.coins.toLocaleString()} coins!` : item.kind === "caps" ? `+${item.caps} bottle caps!` : item.kind === "throws" ? `+${item.throws} Bullseye throw${item.throws > 1 ? "s" : ""}!` : item.kind === "spins" ? `+${item.spins} Daily Drop${item.spins > 1 ? "s" : ""}!` : item.kind === "can" ? (career.canBacklog?.length ? `${item.title} will go in your cooler when a slot opens.` : `${item.title} is in your cooler!`) : `${item.title} unlocked!`; sfx.win(); haptic("success"); }
+    if (item && !restored) { shopMsg = item.kind === "coins" ? `+${item.coins.toLocaleString()} coins!` : item.kind === "caps" ? `+${item.caps} bottle caps!` : item.kind === "throws" ? `+${item.throws} Bullseye throw${item.throws > 1 ? "s" : ""}!` : item.kind === "spins" ? `+${item.spins} Daily Drop${item.spins > 1 ? "s" : ""}!` : item.kind === "tip" ? `Thank you for the ${item.title.toLowerCase()}! 💚` : item.kind === "can" ? (career.canBacklog?.length ? `${item.title} will go in your cooler when a slot opens.` : `${item.title} is in your cooler!`) : `${item.title} unlocked!`; sfx.win(); haptic("success"); }
   } else if (message) shopMsg = message;
   renderShop(); renderHub(); if (!$("bbSheet").hidden) renderBBSheet(ok ? "" : message); if (S.kind === "bullseye" && !$("livesSheet").hidden && $("livesBody").querySelector("[data-bbbuy]")) bbBuyPopup(ok ? "" : message); if (!$("wheelSheet").hidden && !wheelSpin) openWheel(ok ? "" : message);
+  if (!$("livesSheet").hidden && $("livesBody").querySelector("[data-tip]")) { const it = ok && STORE.find(x => x.id === id); openTipJar(it && it.kind === "tip" && !restored ? `Thank you for the ${it.title.toLowerCase()}! 💚` : ok ? "" : message); }
 };
+// Tip Jar popup: six fixed tip amounts (Apple only allows set prices). A tip unlocks nothing; it's a thank-you.
+function openTipJar(msg = "") {
+  const price = it => storePrices[it.id] || it.price;
+  const tips = STORE.filter(x => x.kind === "tip");
+  $("livesBody").innerHTML = `<div style="font-size:44px">🫙</div><h2 style="margin:4px 0">Tip Jar</h2>
+    <div class="muted" style="font-size:13px">Tips help us keep making the game. They don't unlock anything, they just make our day.</div>
+    <div class="tipgrid">${tips.map(t => `<button class="tipbtn" data-tip="${t.id}"${pendingBuy === t.id ? " disabled" : ""}><span class="ic">${t.icon}</span><b>${pendingBuy === t.id ? "…" : price(t)}</b><small>${t.title}</small></button>`).join("")}</div>
+    ${career.tips ? `<div class="muted" style="font-size:12px">You've tipped ${career.tips} time${career.tips > 1 ? "s" : ""}. Thank you! 💚</div>` : ""}
+    ${msg ? `<div class="shoptoast">${esc(msg)}</div>` : ""}
+    <button class="btn" id="tipClose" style="margin-top:10px">CLOSE</button>`;
+  for (const b of document.querySelectorAll("[data-tip]")) b.onclick = () => buy(b.dataset.tip);
+  $("tipClose").onclick = () => { $("livesSheet").hidden = true; };
+  $("livesSheet").hidden = false;
+}
 window.__restoreDone = count => { shopMsg = count ? "Purchases restored" : "Nothing to restore"; renderShop(); renderHub(); };
 function buy(id) {
   if (!canBuy()) { shopMsg = "Purchases are available in the iPhone app."; renderShop(); return; }
@@ -9379,6 +9410,7 @@ function storeHTML() {
   parts.push(`<div class="storenote"><button class="linkbtn" id="oddsBtn">What's in a can?</button></div>`);
   parts.push(`<div class="label">Coins</div>`, grid(STORE.filter(x => x.kind === "coins").map(it => tile(it, it.icon, short(it.coins), it.title))));
   parts.push(`<div class="label">Bottle caps</div>`, grid(STORE.filter(x => x.kind === "caps").map(it => tile(it, '<i class="bcap" style="width:38px;height:38px"></i>', it.caps.toLocaleString(), it.title))));
+  parts.push(`<div class="storeitem tipjar" id="tipJarBtn"><div class="ic">🫙</div><div><h4>Tip Jar</h4><div class="sub">Enjoying the game? Leave a tip for the folks at LawnChair Games.</div></div><button class="btn go">TIP</button></div>`);
   parts.push(`<div class="storenote">No ads, ever. Coins and items are for the game only and have no cash value. Your progress is saved to your Game Center account.<br><button class="linkbtn" id="restoreBtn">Restore purchases</button></div>`);
   if (shopMsg) parts.push(`<div class="shoptoast">${esc(shopMsg)}</div>`);
   return parts.join("");
@@ -9406,6 +9438,7 @@ function renderShop() {
     $("oddsBtn").onclick = () => showInfo(cansInfoHTML());
     for (const b of document.querySelectorAll("[data-odds]")) b.onclick = () => showInfo(canOddsHTML(b.dataset.odds, true));
     for (const t of list.querySelectorAll("[data-setile]")) t.onclick = e => { if (!e.target.closest("[data-buy]")) openSetInfo(t.dataset.setile); };
+    $("tipJarBtn").onclick = () => openTipJar();
     $("restoreBtn").onclick = () => { if (!canBuy()) { shopMsg = "Restore works in the iPhone app."; renderShop(); return; } shopMsg = "Restoring…"; postNative("restore", ""); renderShop(); };
     return;
   }

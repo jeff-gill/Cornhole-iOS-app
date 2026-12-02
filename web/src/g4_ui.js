@@ -742,10 +742,25 @@ window.__purchaseComplete = (id, ok, message, restored) => {
   if (pendingBuy === id) pendingBuy = null;
   if (ok) {
     const item = grantPurchase(id, !!restored);
-    if (item && !restored) { shopMsg = item.kind === "coins" ? `+${item.coins.toLocaleString()} coins!` : item.kind === "caps" ? `+${item.caps} bottle caps!` : item.kind === "throws" ? `+${item.throws} Bullseye throw${item.throws > 1 ? "s" : ""}!` : item.kind === "spins" ? `+${item.spins} Daily Drop${item.spins > 1 ? "s" : ""}!` : item.kind === "can" ? (career.canBacklog?.length ? `${item.title} will go in your cooler when a slot opens.` : `${item.title} is in your cooler!`) : `${item.title} unlocked!`; sfx.win(); haptic("success"); }
+    if (item && !restored) { shopMsg = item.kind === "coins" ? `+${item.coins.toLocaleString()} coins!` : item.kind === "caps" ? `+${item.caps} bottle caps!` : item.kind === "throws" ? `+${item.throws} Bullseye throw${item.throws > 1 ? "s" : ""}!` : item.kind === "spins" ? `+${item.spins} Daily Drop${item.spins > 1 ? "s" : ""}!` : item.kind === "tip" ? `Thank you for the ${item.title.toLowerCase()}! 💚` : item.kind === "can" ? (career.canBacklog?.length ? `${item.title} will go in your cooler when a slot opens.` : `${item.title} is in your cooler!`) : `${item.title} unlocked!`; sfx.win(); haptic("success"); }
   } else if (message) shopMsg = message;
   renderShop(); renderHub(); if (!$("bbSheet").hidden) renderBBSheet(ok ? "" : message); if (S.kind === "bullseye" && !$("livesSheet").hidden && $("livesBody").querySelector("[data-bbbuy]")) bbBuyPopup(ok ? "" : message); if (!$("wheelSheet").hidden && !wheelSpin) openWheel(ok ? "" : message);
+  if (!$("livesSheet").hidden && $("livesBody").querySelector("[data-tip]")) { const it = ok && STORE.find(x => x.id === id); openTipJar(it && it.kind === "tip" && !restored ? `Thank you for the ${it.title.toLowerCase()}! 💚` : ok ? "" : message); }
 };
+// Tip Jar popup: six fixed tip amounts (Apple only allows set prices). A tip unlocks nothing; it's a thank-you.
+function openTipJar(msg = "") {
+  const price = it => storePrices[it.id] || it.price;
+  const tips = STORE.filter(x => x.kind === "tip");
+  $("livesBody").innerHTML = `<div style="font-size:44px">🫙</div><h2 style="margin:4px 0">Tip Jar</h2>
+    <div class="muted" style="font-size:13px">Tips help us keep making the game. They don't unlock anything, they just make our day.</div>
+    <div class="tipgrid">${tips.map(t => `<button class="tipbtn" data-tip="${t.id}"${pendingBuy === t.id ? " disabled" : ""}><span class="ic">${t.icon}</span><b>${pendingBuy === t.id ? "…" : price(t)}</b><small>${t.title}</small></button>`).join("")}</div>
+    ${career.tips ? `<div class="muted" style="font-size:12px">You've tipped ${career.tips} time${career.tips > 1 ? "s" : ""}. Thank you! 💚</div>` : ""}
+    ${msg ? `<div class="shoptoast">${esc(msg)}</div>` : ""}
+    <button class="btn" id="tipClose" style="margin-top:10px">CLOSE</button>`;
+  for (const b of document.querySelectorAll("[data-tip]")) b.onclick = () => buy(b.dataset.tip);
+  $("tipClose").onclick = () => { $("livesSheet").hidden = true; };
+  $("livesSheet").hidden = false;
+}
 window.__restoreDone = count => { shopMsg = count ? "Purchases restored" : "Nothing to restore"; renderShop(); renderHub(); };
 function buy(id) {
   if (!canBuy()) { shopMsg = "Purchases are available in the iPhone app."; renderShop(); return; }
@@ -778,6 +793,7 @@ function storeHTML() {
   parts.push(`<div class="storenote"><button class="linkbtn" id="oddsBtn">What's in a can?</button></div>`);
   parts.push(`<div class="label">Coins</div>`, grid(STORE.filter(x => x.kind === "coins").map(it => tile(it, it.icon, short(it.coins), it.title))));
   parts.push(`<div class="label">Bottle caps</div>`, grid(STORE.filter(x => x.kind === "caps").map(it => tile(it, '<i class="bcap" style="width:38px;height:38px"></i>', it.caps.toLocaleString(), it.title))));
+  parts.push(`<div class="storeitem tipjar" id="tipJarBtn"><div class="ic">🫙</div><div><h4>Tip Jar</h4><div class="sub">Enjoying the game? Leave a tip for the folks at __GAME_STUDIO__.</div></div><button class="btn go">TIP</button></div>`);
   parts.push(`<div class="storenote">No ads, ever. Coins and items are for the game only and have no cash value. Your progress is saved to your Game Center account.<br><button class="linkbtn" id="restoreBtn">Restore purchases</button></div>`);
   if (shopMsg) parts.push(`<div class="shoptoast">${esc(shopMsg)}</div>`);
   return parts.join("");
@@ -805,6 +821,7 @@ function renderShop() {
     $("oddsBtn").onclick = () => showInfo(cansInfoHTML());
     for (const b of document.querySelectorAll("[data-odds]")) b.onclick = () => showInfo(canOddsHTML(b.dataset.odds, true));
     for (const t of list.querySelectorAll("[data-setile]")) t.onclick = e => { if (!e.target.closest("[data-buy]")) openSetInfo(t.dataset.setile); };
+    $("tipJarBtn").onclick = () => openTipJar();
     $("restoreBtn").onclick = () => { if (!canBuy()) { shopMsg = "Restore works in the iPhone app."; renderShop(); return; } shopMsg = "Restoring…"; postNative("restore", ""); renderShop(); };
     return;
   }

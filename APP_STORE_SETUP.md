@@ -91,6 +91,12 @@ and a review screenshot (a screenshot of the Store page is fine; the same one wo
 | `com.lawnchairgames.cornhole.bullseye.1` | Consumable | $0.99 | 1 Bullseye Throw |
 | `com.lawnchairgames.cornhole.bullseye.3` | Consumable | $1.99 | 3 Bullseye Throws |
 | `com.lawnchairgames.cornhole.bullseye.5` | Consumable | $2.99 | 5 Bullseye Throws |
+| `com.lawnchairgames.cornhole.tip.1` | Consumable | $0.99 | Tip: Lemonade |
+| `com.lawnchairgames.cornhole.tip.3` | Consumable | $2.99 | Tip: Hot Dog |
+| `com.lawnchairgames.cornhole.tip.5` | Consumable | $4.99 | Tip: Burger & Fries |
+| `com.lawnchairgames.cornhole.tip.20` | Consumable | $19.99 | Tip: Backyard BBQ |
+| `com.lawnchairgames.cornhole.tip.50` | Consumable | $49.99 | Tip: New Set of Boards |
+| `com.lawnchairgames.cornhole.tip.100` | Consumable | $99.99 | Tip: Championship Trophy |
 | `com.lawnchairgames.cornhole.starterpack` | Non-Consumable | $2.99 | Welcome Pack |
 | `com.lawnchairgames.cornhole.set.galaxy` | Non-Consumable | $4.99 | Galaxy Set |
 | `com.lawnchairgames.cornhole.set.inferno` | Non-Consumable | $3.99 | Inferno Set |
