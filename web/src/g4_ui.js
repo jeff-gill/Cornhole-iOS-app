@@ -757,6 +757,22 @@ function cardProgress(cat, it) {
   const have = career.cards[cardKey(cat, it)] || 0, need = cardsNeeded(cat, it);
   return `<div class="cardprog">🃏 ${have}/${need}<div class="progress"><i style="width:${have / need * 100}%"></i></div></div>`;
 }
+// Drawn pictures for the Store's coin packs (SVG, 100×100), in the same gold as the game's coins.
+function coinArt(kind) {
+  const n = v => Math.round(v * 10) / 10;
+  const face = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#caF)" stroke="#a86e00" stroke-width="${n(r * .13)}"/><circle cx="${x}" cy="${y}" r="${n(r * .7)}" fill="none" stroke="#c98a00" stroke-width="${n(r * .07)}" opacity=".7"/><text x="${x}" y="${n(y + r * .36)}" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${n(r * 1.05)}" fill="#8a5600">$</text>`;
+  const flat = (x, y, rx, ry, h) => `<path d="M${n(x - rx)} ${y}v${h}a${rx} ${ry} 0 0 0 ${2 * rx} 0v-${h}z" fill="url(#caE)" stroke="#8a5600" stroke-width="1"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#caF)" stroke="#a86e00" stroke-width="1.2"/>`;
+  const stack = (x, base, count, rx = 17, ry = 6, h = 6) => Array.from({ length: count }, (_, i) => flat(x, base - i * h, rx, ry, h)).join("");
+  const defs = `<defs><radialGradient id="caF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6b0"/><stop offset=".38" stop-color="#ffd23a"/><stop offset=".7" stop-color="#e8a010"/><stop offset="1" stop-color="#b07400"/></radialGradient><linearGradient id="caE" x1="0" x2="1"><stop offset="0" stop-color="#b07400"/><stop offset=".35" stop-color="#f2b220"/><stop offset="1" stop-color="#9a6400"/></linearGradient></defs>`;
+  let g = "";
+  if (kind === "handful") g = face(29, 38, 20) + face(64, 34, 20) + face(48, 76, 20);
+  else if (kind === "pile") g = stack(31, 86, 10) + stack(69, 86, 7);
+  else if (kind === "bag") g = `<path d="M38 22h24l-6 10c18 6 28 22 28 40 0 14-10 20-34 20S16 86 16 72c0-18 10-34 28-40z" fill="#c8955a" stroke="#7a5228" stroke-width="3"/><path d="M36 31h28" stroke="#7a5228" stroke-width="5" stroke-linecap="round"/><text x="50" y="76" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="30" fill="#7a5228">$</text>` + face(80, 82, 12) + face(20, 86, 10);
+  else if (kind === "cooler") g = face(36, 30, 10) + face(54, 26, 10) + face(66, 32, 9) + `<rect x="18" y="38" width="64" height="44" rx="7" fill="#2f7fd6" stroke="#174a85" stroke-width="3"/><rect x="14" y="31" width="72" height="12" rx="5" fill="#f4f7fb" stroke="#9aa7b8" stroke-width="3"/><rect x="40" y="48" width="20" height="6" rx="3" fill="#174a85"/>` + flat(13, 88, 9, 3.5, 3) + flat(31, 93, 9, 3.5, 3) + flat(70, 93, 9, 3.5, 3) + flat(88, 87, 9, 3.5, 3) + face(91, 72, 8);
+  else if (kind === "truck") g = `<g transform="translate(-4 -8) scale(1.12)">` + face(38, 40, 17) + face(16, 50, 7) + face(58, 49, 7) + `<rect x="4" y="50" width="62" height="20" rx="3" fill="#e0402c" stroke="#8a1e12" stroke-width="3"/><path d="M66 70V40h15l12 14v16z" fill="#e0402c" stroke="#8a1e12" stroke-width="3" stroke-linejoin="round"/><path d="M71 45h8l8 10H71z" fill="#bfe6ff" stroke="#8a1e12" stroke-width="2"/>` + [18, 80].map(x => `<circle cx="${x}" cy="74" r="9" fill="#2a2a2a"/><circle cx="${x}" cy="74" r="4" fill="#bbb"/>`).join("") + "</g>";
+  else if (kind === "vault") g = `<rect x="14" y="10" width="72" height="72" rx="8" fill="#8f9bab" stroke="#4d5866" stroke-width="3"/><circle cx="50" cy="46" r="26" fill="#b9c3cf" stroke="#4d5866" stroke-width="3"/><g stroke="#4d5866" stroke-width="5" stroke-linecap="round"><path d="M50 30v32M34 46h32M39 35l22 22M61 35 39 57"/></g><circle cx="50" cy="46" r="6" fill="#4d5866"/>` + stack(26, 90, 3, 12, 4, 5) + stack(74, 90, 4, 12, 4, 5) + face(50, 88, 9);
+  return `<svg class="coinart" viewBox="0 0 100 100" aria-hidden="true">${defs}${g}</svg>`;
+}
 function storeHTML() {
   const price = it => storePrices[it.id] || it.price;
   const btn = it => {
@@ -776,7 +792,7 @@ function storeHTML() {
   if (sets.length) parts.push(`<div class="label">Sets</div>`, grid(sets));
   parts.push(`<div class="label">Cans</div>`, grid(STORE.filter(x => x.kind === "can" && !(noPaidCans() )).map(it => { const c = canById(it.can), g = canGuarantee(c); return tile(it, canPic(it.can, "store"), it.title.replace(/ can$/, ""), `${c.pulls} prizes · ${g.cards}+ cards`, `<button class="linkbtn oddslink" data-odds="${it.can}">Odds</button>`); })));
   parts.push(`<div class="storenote"><button class="linkbtn" id="oddsBtn">What's in a can?</button></div>`);
-  parts.push(`<div class="label">Coins</div>`, grid(STORE.filter(x => x.kind === "coins").map(it => tile(it, it.icon, short(it.coins), it.title))));
+  parts.push(`<div class="label">Coins</div>`, grid(STORE.filter(x => x.kind === "coins").map(it => tile(it, it.art ? coinArt(it.art) : it.icon, short(it.coins), it.title))));
   parts.push(`<div class="label">Bottle caps</div>`, grid(STORE.filter(x => x.kind === "caps").map(it => tile(it, '<i class="bcap" style="width:38px;height:38px"></i>', it.caps.toLocaleString(), it.title))));
   parts.push(`<div class="storenote">No ads, ever. Coins and items are for the game only and have no cash value. Your progress is saved to your Game Center account.<br><button class="linkbtn" id="restoreBtn">Restore purchases</button></div>`);
   if (shopMsg) parts.push(`<div class="shoptoast">${esc(shopMsg)}</div>`);
