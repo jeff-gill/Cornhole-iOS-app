@@ -127,7 +127,7 @@ After an upload, App Store Connect takes 10–30 minutes to "process" the build,
 
 **Friends and family (up to 10,000, by email or a public link):**
 1. TestFlight → **External Testing** → ＋ group → add the build.
-2. The first build gets a quick **Beta App Review** (usually under a day): fill in "What to Test" and a contact email (gillerillagames@outlook.com).
+2. The first build gets a quick **Beta App Review** (usually under a day): fill in "What to Test" and a contact email (lawnchairgames@outlook.com).
 3. Add testers by email, or turn on a **public link** and text it to people.
 
 ## 8. Testing purchases (no real money)
