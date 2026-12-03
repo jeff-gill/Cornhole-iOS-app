@@ -845,6 +845,21 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .oi i { width: 2px; height: 16px; background: rgba(255,255,255,.6); border-radius: 1px; }
 .ht { font-family: var(--font-display); font-size: 30px; line-height: 1; padding: 4px 0 2px; border-top: 2px solid rgba(255,255,255,.35); position: relative; }
 .ht::before { content: "TOTAL"; display: block; font-family: var(--font-body); font-size: 9px; letter-spacing: .12em; opacity: .8; margin-bottom: 2px; }
+.ht.big { font-size: 56px; border-top: 0; padding: 0; text-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.ht.big::before { content: none; }
+.hi { border-top: 2px solid rgba(255,255,255,.35); padding-top: 4px; margin-top: 2px; position: relative; }
+.hi { white-space: nowrap; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; } .hi small { flex-basis: 100%; }
+/* The points bubble flies in, bursts over the winner's game score, and the score jumps up as it pops. */
+.hero .vs.burst.left, .hero .vs.burst.right { left: var(--bx); top: var(--by); right: auto; bottom: auto; pointer-events: none;
+  animation: flyin .55s .3s cubic-bezier(.3,0,.6,1) backwards, vsburst .4s .85s ease-in forwards; }
+@keyframes flyin { from { transform: translate(var(--fx), -170px) rotate(var(--fr)) scale(.6); opacity: 0; } 25% { opacity: 1; } to { transform: none; } }
+@keyframes vsburst { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+.hero .spark { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--c); pointer-events: none;
+  animation: spark .6s ease-out forwards; }
+@keyframes spark { from { transform: none; opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } } .hi .oi { padding: 3px 7px; gap: 4px; }
+.hi small { display: block; font-size: 9px; letter-spacing: .12em; opacity: .8; }
+.hi > b { font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1; margin-right: 4px; vertical-align: middle; }
+.hi .oi { margin: 0; vertical-align: middle; }
 .ht.bump { animation: bump .45s cubic-bezier(.3,2,.5,1); color: #fff6c0; text-shadow: 0 0 14px rgba(255,230,120,.9), 0 3px 0 rgba(0,0,0,.3); }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .vs { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 21px; color: #0f4214;

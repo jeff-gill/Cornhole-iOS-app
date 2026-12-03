@@ -853,6 +853,21 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .oi i { width: 2px; height: 16px; background: rgba(255,255,255,.6); border-radius: 1px; }
 .ht { font-family: var(--font-display); font-size: 30px; line-height: 1; padding: 4px 0 2px; border-top: 2px solid rgba(255,255,255,.35); position: relative; }
 .ht::before { content: "TOTAL"; display: block; font-family: var(--font-body); font-size: 9px; letter-spacing: .12em; opacity: .8; margin-bottom: 2px; }
+.ht.big { font-size: 56px; border-top: 0; padding: 0; text-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.ht.big::before { content: none; }
+.hi { border-top: 2px solid rgba(255,255,255,.35); padding-top: 4px; margin-top: 2px; position: relative; }
+.hi { white-space: nowrap; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; } .hi small { flex-basis: 100%; }
+/* The points bubble flies in, bursts over the winner's game score, and the score jumps up as it pops. */
+.hero .vs.burst.left, .hero .vs.burst.right { left: var(--bx); top: var(--by); right: auto; bottom: auto; pointer-events: none;
+  animation: flyin .55s .3s cubic-bezier(.3,0,.6,1) backwards, vsburst .4s .85s ease-in forwards; }
+@keyframes flyin { from { transform: translate(var(--fx), -170px) rotate(var(--fr)) scale(.6); opacity: 0; } 25% { opacity: 1; } to { transform: none; } }
+@keyframes vsburst { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+.hero .spark { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--c); pointer-events: none;
+  animation: spark .6s ease-out forwards; }
+@keyframes spark { from { transform: none; opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } } .hi .oi { padding: 3px 7px; gap: 4px; }
+.hi small { display: block; font-size: 9px; letter-spacing: .12em; opacity: .8; }
+.hi > b { font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1; margin-right: 4px; vertical-align: middle; }
+.hi .oi { margin: 0; vertical-align: middle; }
 .ht.bump { animation: bump .45s cubic-bezier(.3,2,.5,1); color: #fff6c0; text-shadow: 0 0 14px rgba(255,230,120,.9), 0 3px 0 rgba(0,0,0,.3); }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .vs { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 21px; color: #0f4214;
@@ -3585,7 +3600,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796250135`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796331189`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5099,7 +5114,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796250135`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796331189`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5110,7 +5125,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796250135`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796331189`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -8957,31 +8972,31 @@ function scorecardHTML() {
   const before = [h.totals[0] - (h.winner === 0 ? h.awarded : 0), h.totals[1] - (h.winner === 1 ? h.awarded : 0)];
   const side = p => `<div class="hp ${h.winner === p ? "won" : ""}" style="--pc:${COL.p[p]};--pl:${COL.pl[p]};--pd:${COL.pd[p]}">
       <div class="hn">${esc(S.names[p])}</div>
-      <div class="hs">${h.raw[p]}</div>
-      <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div>
-      <div class="ht" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
-    </div>`;
+      <div class="ht big" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
+      <div class="hi ${p ? "r" : "l"}"><small>${S.phase === "over" ? "LAST INNING" : "THIS INNING"}</small><b>${h.raw[p]}</b>
+        <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div></div>
+    </div>`; // the game score is the big number; the inning just played sits under it
   // The points bubble sits on the bottom inside corner of the winner's tile (it drops in; see head.html).
   const badge = h.winner === null ? `<div class="vs wash">WASH</div>`
     : `<div class="vs ${h.winner === 0 ? "left" : "right"}" style="--c:${COL.bubble}"><span class="flipin">+${h.awarded}</span></div>`; // always green: no player tile is ever green
   const over = S.phase === "over", last = S.history.length - 1; // the match is over: list every inning, the last one too
   const rows = (over ? S.history : S.history.slice(0, -1)).map((r, n) => {
-    const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.raw[p]}</b><small>${r.on[p]} | ${r.hole[p]}</small></td>`;
+    const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>`; // game score after the inning, then that inning's points · On | In
     const pts = r.winner === null ? `<span class="pts wash">WASH</span>` : `<span class="pts" style="--c:linear-gradient(${COL.pl[r.winner]}, ${COL.p[r.winner]} 55%, ${COL.pd[r.winner]})">${r.winner === 0 ? "◀" : ""}+${r.awarded}${r.winner === 1 ? "▶" : ""}</span>`;
     return `<tr${over && n === last ? ' class="final"' : ""}><td class="no">${r.inning}</td>${cell(0)}<td>${pts}</td>${cell(1)}</tr>`;
   }).reverse().join("");
   return `<div class="hero">${side(0)}${side(1)}${badge}</div>
-    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>On | In under each score</span></div>
+    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>Score · inning · On | In</span></div>
       <table class="mini"><tbody>${rows}</tbody></table></div>` : ""}`;
 }
-// Totals count up for whoever scored.
+// The game score counts up for whoever scored, as the points bubble bursts over it.
 function animateTotals() {
   for (const el of document.querySelectorAll("#inningBody .ht")) {
     const from = +el.dataset.from, to = +el.dataset.to;
     if (from === to) continue;
-    const t0 = performance.now() + 450;
+    const t0 = performance.now() + 900; // as the points bubble bursts over it
     const step = now => {
-      const k = clamp((now - t0) / 700, 0, 1);
+      const k = clamp((now - t0) / 300, 0, 1);
       el.textContent = Math.round(lerp(from, to, k));
       if (k < 1) requestAnimationFrame(step); else el.classList.add("bump");
     };
@@ -9075,7 +9090,25 @@ function renderInningBody(body, sheet) {
   animateTotals();
   // The bubble's landing: a thud, a little shake.
   const hero = $("inningBody").querySelector(".hero");
-  if (hero && hero.querySelector(".vs.left, .vs.right")) setTimeout(() => { if (!sheet.hidden) { sfx.thud(); haptic("thud"); hero.classList.add("landed"); } }, 900);
+  const vs = hero && hero.querySelector(".vs.left, .vs.right");
+  if (vs) { // the bubble flies to the winner's game score and bursts over it (the score counts up as it pops)
+    const w = vs.classList.contains("left") ? 0 : 1, tile = hero.querySelectorAll(".hp")[w], num = tile.querySelector(".ht");
+    const cx = tile.offsetLeft + num.offsetLeft + num.offsetWidth / 2, cy = tile.offsetTop + num.offsetTop + num.offsetHeight / 2; // layout positions (the tiles are still flipping in)
+    vs.style.setProperty("--bx", cx - vs.offsetWidth / 2 + "px"); vs.style.setProperty("--by", cy - vs.offsetHeight / 2 + "px");
+    vs.style.setProperty("--fx", (w ? 130 : -130) + "px"); vs.style.setProperty("--fr", (w ? 200 : -200) + "deg");
+    vs.classList.add("burst");
+    setTimeout(() => {
+      if (sheet.hidden) return;
+      sfx.thud(); haptic("thud"); hero.classList.add("landed");
+      for (let i = 0; i < 14; i++) {
+        const sp = document.createElement("i"), a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 45 + Math.random() * 35;
+        sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px";
+        sp.style.setProperty("--c", ["#3ee07a", "#ffd23a", "#ffffff"][i % 3]);
+        sp.style.setProperty("--dx", Math.cos(a) * d + "px"); sp.style.setProperty("--dy", Math.sin(a) * d + "px");
+        hero.appendChild(sp); setTimeout(() => sp.remove(), 700);
+      }
+    }, 900);
+  }
   $("nextBtn").onclick = () => { if (S.phase === "over") { sheet.hidden = true; openHub(); } else dismissScorecard(0, -1); };
   const goHome = () => { sheet.hidden = true; openHub(); showHubPage("home"); }; // home, where a new can is waiting in the cooler
   if ($("courtsBtn")) $("courtsBtn").onclick = goHome;
