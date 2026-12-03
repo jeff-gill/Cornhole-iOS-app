@@ -343,31 +343,31 @@ function scorecardHTML() {
   const before = [h.totals[0] - (h.winner === 0 ? h.awarded : 0), h.totals[1] - (h.winner === 1 ? h.awarded : 0)];
   const side = p => `<div class="hp ${h.winner === p ? "won" : ""}" style="--pc:${COL.p[p]};--pl:${COL.pl[p]};--pd:${COL.pd[p]}">
       <div class="hn">${esc(S.names[p])}</div>
-      <div class="hs">${h.raw[p]}</div>
-      <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div>
-      <div class="ht" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
-    </div>`;
+      <div class="ht big" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
+      <div class="hi ${p ? "r" : "l"}"><small>${S.phase === "over" ? "LAST INNING" : "THIS INNING"}</small><b>${h.raw[p]}</b>
+        <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div></div>
+    </div>`; // the game score is the big number; the inning just played sits under it
   // The points bubble sits on the bottom inside corner of the winner's tile (it drops in; see head.html).
   const badge = h.winner === null ? `<div class="vs wash">WASH</div>`
     : `<div class="vs ${h.winner === 0 ? "left" : "right"}" style="--c:${COL.bubble}"><span class="flipin">+${h.awarded}</span></div>`; // always green: no player tile is ever green
   const over = S.phase === "over", last = S.history.length - 1; // the match is over: list every inning, the last one too
   const rows = (over ? S.history : S.history.slice(0, -1)).map((r, n) => {
-    const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.raw[p]}</b><small>${r.on[p]} | ${r.hole[p]}</small></td>`;
+    const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>`; // game score after the inning, then that inning's points · On | In
     const pts = r.winner === null ? `<span class="pts wash">WASH</span>` : `<span class="pts" style="--c:linear-gradient(${COL.pl[r.winner]}, ${COL.p[r.winner]} 55%, ${COL.pd[r.winner]})">${r.winner === 0 ? "◀" : ""}+${r.awarded}${r.winner === 1 ? "▶" : ""}</span>`;
     return `<tr${over && n === last ? ' class="final"' : ""}><td class="no">${r.inning}</td>${cell(0)}<td>${pts}</td>${cell(1)}</tr>`;
   }).reverse().join("");
   return `<div class="hero">${side(0)}${side(1)}${badge}</div>
-    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>On | In under each score</span></div>
+    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>Score · inning · On | In</span></div>
       <table class="mini"><tbody>${rows}</tbody></table></div>` : ""}`;
 }
-// Totals count up for whoever scored.
+// The game score counts up for whoever scored, as the points bubble bursts over it.
 function animateTotals() {
   for (const el of document.querySelectorAll("#inningBody .ht")) {
     const from = +el.dataset.from, to = +el.dataset.to;
     if (from === to) continue;
-    const t0 = performance.now() + 450;
+    const t0 = performance.now() + 900; // as the points bubble bursts over it
     const step = now => {
-      const k = clamp((now - t0) / 700, 0, 1);
+      const k = clamp((now - t0) / 300, 0, 1);
       el.textContent = Math.round(lerp(from, to, k));
       if (k < 1) requestAnimationFrame(step); else el.classList.add("bump");
     };
@@ -461,7 +461,25 @@ function renderInningBody(body, sheet) {
   animateTotals();
   // The bubble's landing: a thud, a little shake.
   const hero = $("inningBody").querySelector(".hero");
-  if (hero && hero.querySelector(".vs.left, .vs.right")) setTimeout(() => { if (!sheet.hidden) { sfx.thud(); haptic("thud"); hero.classList.add("landed"); } }, 900);
+  const vs = hero && hero.querySelector(".vs.left, .vs.right");
+  if (vs) { // the bubble flies to the winner's game score and bursts over it (the score counts up as it pops)
+    const w = vs.classList.contains("left") ? 0 : 1, tile = hero.querySelectorAll(".hp")[w], num = tile.querySelector(".ht");
+    const cx = tile.offsetLeft + num.offsetLeft + num.offsetWidth / 2, cy = tile.offsetTop + num.offsetTop + num.offsetHeight / 2; // layout positions (the tiles are still flipping in)
+    vs.style.setProperty("--bx", cx - vs.offsetWidth / 2 + "px"); vs.style.setProperty("--by", cy - vs.offsetHeight / 2 + "px");
+    vs.style.setProperty("--fx", (w ? 130 : -130) + "px"); vs.style.setProperty("--fr", (w ? 200 : -200) + "deg");
+    vs.classList.add("burst");
+    setTimeout(() => {
+      if (sheet.hidden) return;
+      sfx.thud(); haptic("thud"); hero.classList.add("landed");
+      for (let i = 0; i < 14; i++) {
+        const sp = document.createElement("i"), a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 45 + Math.random() * 35;
+        sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px";
+        sp.style.setProperty("--c", ["#3ee07a", "#ffd23a", "#ffffff"][i % 3]);
+        sp.style.setProperty("--dx", Math.cos(a) * d + "px"); sp.style.setProperty("--dy", Math.sin(a) * d + "px");
+        hero.appendChild(sp); setTimeout(() => sp.remove(), 700);
+      }
+    }, 900);
+  }
   $("nextBtn").onclick = () => { if (S.phase === "over") { sheet.hidden = true; openHub(); } else dismissScorecard(0, -1); };
   const goHome = () => { sheet.hidden = true; openHub(); showHubPage("home"); }; // home, where a new can is waiting in the cooler
   if ($("courtsBtn")) $("courtsBtn").onclick = goHome;
