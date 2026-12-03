@@ -26,19 +26,25 @@ final class GameCenter: NSObject, GKGameCenterControllerDelegate, GKMatchDelegat
     private var signInError: Error?
     /// Set when the player tapped something that needs Game Center, so the sign-in screen is shown as soon as iOS has it.
     private var wantsSignIn = false
+    /// Started quietly (at launch): iOS's sign-in screen is kept for later instead of popping up over the game. The game
+    /// asks during its welcome tour, or the player taps Sign in in Settings or opens Rankings.
+    private var quiet = false
 
     /// Call once the page has loaded (silent: iOS shows its sign-in sheet itself the first time). The game calls
     /// signIn() when the player taps "Sign in" in Settings or opens Rankings while signed out.
-    func authenticate() {
+    func authenticate(quiet: Bool = false) {
         guard !started else { reportPlayer(); return }
         started = true
+        self.quiet = quiet
         GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, error in
             guard let self else { return }
             self.signInSheet = viewController
             self.signInError = error
             if let viewController {
-                Self.topViewController()?.present(viewController, animated: true)
-                self.signInSheet = nil
+                if !self.quiet || self.wantsSignIn { // (quiet: keep it until the player asks to sign in)
+                    Self.topViewController()?.present(viewController, animated: true)
+                    self.signInSheet = nil
+                }
             } else if self.wantsSignIn, !GKLocalPlayer.local.isAuthenticated {
                 self.explainSignIn()
             }

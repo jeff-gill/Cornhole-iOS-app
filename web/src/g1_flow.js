@@ -50,6 +50,9 @@ const starsForWin = vi => VENUES[vi].win, starsForLoss = vi => VENUES[vi].loss;
 // Out of coins (less than the first court's buy-in): one Backyard BBQ match a day is on the house, so nobody is ever
 // locked out of playing.
 const houseCovers = vi => vi === 0 && career.coins < VENUES[0].fee && career.freeDay !== bbDay();
+// Beginners play for free (no entry fee and no coin prize; a win still earns stars and a Picnic White can).
+const freeEntry = vi => isBeginner() || houseCovers(vi);
+const matchPot = () => S.kind === "career" && !S.freeMatch ? pot(venue()) : 0;
 // Twenty coin bags. Prices about double each step (100 coins to 100 million), so each court's winnings buy the next tier
 // or two; the Gold Standard takes a few wins at the last court. Stats rise gradually; a few mid-price bags are specialists.
 const BAGS = [
@@ -527,9 +530,10 @@ function startMatch(kind, vi, online = null, pick = null) {
   if (kind === "career") S.practice = null;
   if (kind === "career" && !online && !career.colors && !career.colorNagOff && (career.wins + career.losses) > 0) career.colorNag = (career.colorNag | 0) + 1; // (counts matches until the colors reminder)
   if (kind === "career") {
-    if (career.coins < v.fee && !houseCovers(vi)) return;
-    const fee = houseCovers(vi) ? 0 : v.fee;
-    if (!fee) career.freeDay = bbDay(); // today's free match is used
+    if (career.coins < v.fee && !freeEntry(vi)) return;
+    const fee = freeEntry(vi) ? 0 : v.fee;
+    S.freeMatch = isBeginner() && !online; // a Beginner's match: free, so no prize to win either
+    if (!fee && !S.freeMatch) career.freeDay = bbDay(); // today's free match is used
     career.coins -= fee;
     // Remember the match until it ends properly, so a crash or a quit app can be refunded (see refundMatch).
     career.activeMatch = { vi, fee, at: clockNow() };
@@ -822,7 +826,7 @@ function finishMatch() {
     return;
   }
   const v = venue(), won = S.winner === 0, before = courtStars(S.venue);
-  const coins = won ? pot(v) : 0;
+  const coins = won && !S.freeMatch ? pot(v) : 0;
   let can = null, coolerFull = false;
   const holes = S.history.reduce((t, h) => t + h.hole[0], 0); // your cornholes this match improve the can
   if (won) {

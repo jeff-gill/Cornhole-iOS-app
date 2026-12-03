@@ -859,8 +859,14 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .hi { white-space: nowrap; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; } .hi small { flex-basis: 100%; }
 /* The points bubble flies in, bursts over the winner's game score, and the score jumps up as it pops. */
 .hero .vs.burst.left, .hero .vs.burst.right { left: var(--bx); top: var(--by); right: auto; bottom: auto; pointer-events: none;
-  animation: flyin .55s .3s cubic-bezier(.3,0,.6,1) backwards, vsburst .4s .85s ease-in forwards; }
-@keyframes flyin { from { transform: translate(var(--fx), -170px) rotate(var(--fr)) scale(.6); opacity: 0; } 25% { opacity: 1; } to { transform: none; } }
+  animation: bagtoss .7s .25s cubic-bezier(.35,.1,.55,1) backwards, thudsq .3s .95s ease-out, vsburst .45s 3.95s ease-in forwards; }
+/* tossed up from below the tile in an arc, spinning, and dropped onto the score */
+@keyframes bagtoss { from { transform: translate(var(--fx), 150px) rotate(var(--fr)) scale(.55); opacity: 0; } 12% { opacity: 1; }
+  55% { transform: translate(calc(var(--fx) * .35), -70px) rotate(calc(var(--fr) * .3)) scale(1.1); } to { transform: none; } }
+.hero .vs.bagvs { width: 64px; height: 64px; background: none; border: 0; border-radius: 0; box-shadow: none; display: block; }
+.hero .vs.bagvs canvas { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 3px solid #fff; border-radius: 12px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+.hero .vs.bagvs .flipin { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; color: #fff;
+  text-shadow: 0 0 3px #000, 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; }
 @keyframes vsburst { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 .hero .spark { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--c); pointer-events: none;
   animation: spark .6s ease-out forwards; }
@@ -1751,6 +1757,9 @@ const starsForWin = vi => VENUES[vi].win, starsForLoss = vi => VENUES[vi].loss;
 // Out of coins (less than the first court's buy-in): one Backyard BBQ match a day is on the house, so nobody is ever
 // locked out of playing.
 const houseCovers = vi => vi === 0 && career.coins < VENUES[0].fee && career.freeDay !== bbDay();
+// Beginners play for free (no entry fee and no coin prize; a win still earns stars and a Picnic White can).
+const freeEntry = vi => isBeginner() || houseCovers(vi);
+const matchPot = () => S.kind === "career" && !S.freeMatch ? pot(venue()) : 0;
 // Twenty coin bags. Prices about double each step (100 coins to 100 million), so each court's winnings buy the next tier
 // or two; the Gold Standard takes a few wins at the last court. Stats rise gradually; a few mid-price bags are specialists.
 const BAGS = [
@@ -2228,9 +2237,10 @@ function startMatch(kind, vi, online = null, pick = null) {
   if (kind === "career") S.practice = null;
   if (kind === "career" && !online && !career.colors && !career.colorNagOff && (career.wins + career.losses) > 0) career.colorNag = (career.colorNag | 0) + 1; // (counts matches until the colors reminder)
   if (kind === "career") {
-    if (career.coins < v.fee && !houseCovers(vi)) return;
-    const fee = houseCovers(vi) ? 0 : v.fee;
-    if (!fee) career.freeDay = bbDay(); // today's free match is used
+    if (career.coins < v.fee && !freeEntry(vi)) return;
+    const fee = freeEntry(vi) ? 0 : v.fee;
+    S.freeMatch = isBeginner() && !online; // a Beginner's match: free, so no prize to win either
+    if (!fee && !S.freeMatch) career.freeDay = bbDay(); // today's free match is used
     career.coins -= fee;
     // Remember the match until it ends properly, so a crash or a quit app can be refunded (see refundMatch).
     career.activeMatch = { vi, fee, at: clockNow() };
@@ -2523,7 +2533,7 @@ function finishMatch() {
     return;
   }
   const v = venue(), won = S.winner === 0, before = courtStars(S.venue);
-  const coins = won ? pot(v) : 0;
+  const coins = won && !S.freeMatch ? pot(v) : 0;
   let can = null, coolerFull = false;
   const holes = S.history.reduce((t, h) => t + h.hole[0], 0); // your cornholes this match improve the can
   if (won) {
@@ -2820,14 +2830,14 @@ function freshPick() {
 }
 function playCourt(vi, confirmed = false) {
   const v = VENUES[vi];
-  if (career.coins < v.fee && !houseCovers(vi)) return;
+  if (career.coins < v.fee && !freeEntry(vi)) return;
   if (coolerFull() && winQueueFull() && !confirmed) { // cooler and its waiting line full: a win can't drop a new can, so say so first
     const ready = career.cans.some(c => canState(c) === "ready");
     showChoice(`<h2>Prize Cooler full</h2><div class="muted">Your Prize Cooler already has ${COOLER_SIZE} cans, and ${WIN_QUEUE} more are waiting, so you won't get a new Prize Can if you win this match.<br><br>${ready ? "<b>You have a can ready to open.</b> Open it to make room." : "Open a can to make room. Bottle caps open a can early."}</div>`,
       "PROCEED", () => playCourt(vi, true), "CANCEL");
     return;
   }
-  const online = canGoOnline();
+  const online = canGoOnline() && !isBeginner(); // (Beginners play the computer, for free)
   search = { vi, t: 0, online, limit: online ? SEARCH_TIME - Math.random() * 7 : REEL_SPIN, reel: buildReel() };
   if (online) postNative("net", JSON.stringify({ op: "find", group: bracket(vi) }));
   renderSearch();
@@ -3601,7 +3611,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796335466`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796337532`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5115,7 +5125,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796335466`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796337532`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5126,7 +5136,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796335466`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796337532`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -7422,7 +7432,7 @@ function renderProfile() {
       <button class="btn ghost" id="setHelp" style="width:100%;margin-top:12px;font-size:17px;padding:12px">❓ How to Play &amp; Rules</button>
       <button class="btn ghost" id="setTour" style="width:100%;margin-top:8px;font-size:17px;padding:12px">🧭 Clubhouse tour</button>
       <div class="row" style="justify-content:center;gap:4px 18px;flex-wrap:wrap;margin-top:12px;font-size:14px"><button class="linkbtn" id="setPrivacy">Privacy Policy</button><button class="linkbtn" id="setTerms">Terms of Service</button></div>
-      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 30</div>
+      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 31</div>
       <button class="linkbtn" id="setReset" style="display:block;margin:14px auto 0;font-size:13px;color:#ff8a7a">Start over (erase my progress)</button>
       ${window.__debugBuild || !nativeBridge ? `<button class="btn ghost" id="setTestWins" style="margin-top:10px">🧪 Test: +5 wins</button><button class="btn ghost" id="setTestNew" style="margin-top:8px">🧪 Test: unlock 3 new items</button>` : ""}`;
     if ($("setTestNew")) $("setTestNew").onclick = () => { // (Xcode builds and the browser preview only: try out the NEW! badges)
@@ -7644,7 +7654,7 @@ function openSeason(tab) {
       <div class="muted">${up ? `Top ${up} move up` : "The top title"}${down ? ` · bottom ${down} move down` : ""}. ${where}</div>`;
   }
   const head = `<div class="big">${TITLE_ICONS[s.title]} ${TITLES[s.title]} · <i class="coin" style="width:20px;height:20px;vertical-align:-3px"></i> ${short(s.points)} won</div><div class="muted">${days} day${days > 1 ? "s" : ""} left this season.</div>`;
-  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Win ${BEGINNER_WINS} matches to become a <b>Rookie</b> and start climbing the season titles.</div>`;
+  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Your matches are free while you learn. Win ${BEGINNER_WINS} matches to become a <b>Rookie</b> and start climbing the season titles.</div>`;
   const body = isBeginner() && rankTab !== "gc" ? learner : rankTab === "group" ? head + group
     : rankTab === "ladder" ? `${head}<div class="muted infotext">Your season score is the coins you win from matches this month. Each season is a calendar month, and every title is a league split into groups of up to 100. The higher the title, the harder it is to move up. As many players drop into each title as move up out of it, so groups stay full. Play at least ${MIN_MATCHES_TO_PROMOTE} matches to be promoted. The top 20 in each group win a can (Platinum for 1st, Gold for 2nd, Silver for 3rd, Picnic White for the rest, one better for every title above Rookie), and each title adds 5% more cards to every can you open.</div><div class="ladder">${rows}</div>`
     : `<div class="muted">The worldwide Game Center leaderboards.</div>
@@ -7769,7 +7779,7 @@ function practiceCfg() {
 }
 function openPractice() { renderPractice(); $("practiceSheet").hidden = false; }
 function renderPractice() {
-  const P = practiceCfg(), v = VENUES[hubVenue];
+  const P = practiceCfg(), vi = hubVenue >= 0 ? hubVenue : Math.max(0, sceneVenue), v = VENUES[vi]; // (from the Practice card, hubVenue is -1: play on the court behind it)
   const slots = P.players === 1 ? [["You", 0]] : P.players === 2 ? [["Player 1", 0], ["Player 2", 1]] : [["Team 1 · A", 0], ["Team 2 · A", 1], ["Team 1 · B", 0], ["Team 2 · B", 1]];
   $("practiceBody").innerHTML = `<h2>Practice</h2><div class="muted">${esc(v.name)} · no entry fee or stars</div>
     <div class="label">Players</div>
@@ -7787,7 +7797,7 @@ function renderPractice() {
   $("pStart").onclick = () => {
     const names = P.names.map((n, i) => (n || "").trim() || ["Player 1", "Player 2", "Player 3", "Player 4"][i]);
     S.practice = { players: P.players, names, wind: P.wind };
-    $("practiceSheet").hidden = true; initAudio(); startMatch("pass", hubVenue);
+    $("practiceSheet").hidden = true; initAudio(); startMatch("pass", vi);
   };
 }
 
@@ -7815,6 +7825,18 @@ function endTour() {
   career.tourDone = true; save(); tourAt = -1;
   $("tourSpot").style.display = "none"; $("tour").classList.add("dim");
   const card = $("tourCard"); card.style.left = card.style.top = ""; card.classList.add("mid");
+  // Not signed in to Game Center: ask here, in the clubhouse, rather than iOS popping its sign-in up during a match.
+  if (nativeBridge && nativeBridge.gamecenter && !gcSignedIn && !career.gcAsked) {
+    career.gcAsked = true; save();
+    card.innerHTML = `<h3>🎮 Sign in to Game Center?</h3><p>It saves your progress to your Apple Account and unlocks <b>Rankings</b> and online <b>Throwdowns</b>. You can also sign in later in <b>Settings</b>.</p>
+      <div class="row" style="gap:10px;justify-content:space-between"><button class="btn ghost" id="gcLater">NOT NOW</button><button class="btn green" id="gcYes">SIGN IN</button></div>`;
+    $("gcLater").onclick = () => tourAllSet(card);
+    $("gcYes").onclick = () => { postNative("gamecenter", "signin-now"); tourAllSet(card); };
+    return;
+  }
+  tourAllSet(card);
+}
+function tourAllSet(card) {
   card.innerHTML = `<h3>You're all set!</h3><p>You can find <b>How to Play & Rules</b> and this tour any time in <b>Settings</b>, at the bottom right.</p><button class="btn green" id="tourDone">LET'S PLAY</button>`;
   $("tourDone").onclick = () => { $("tour").hidden = true; };
 }
@@ -8987,7 +9009,7 @@ function scorecardHTML() {
     </div>`; // the game score is the big number; the inning just played sits under it
   // The points bubble sits on the bottom inside corner of the winner's tile (it drops in; see head.html).
   const badge = h.winner === null ? `<div class="vs wash">WASH</div>`
-    : `<div class="vs ${h.winner === 0 ? "left" : "right"}" style="--c:${COL.bubble}"><span class="flipin">+${h.awarded}</span></div>`; // always green: no player tile is ever green
+    : `<div class="vs bagvs ${h.winner === 0 ? "left" : "right"}"><canvas width="128" height="128"></canvas><span class="flipin">+${h.awarded}</span></div>`; // the winner's own bag, with the points on it
   const over = S.phase === "over", last = S.history.length - 1; // the match is over: list every inning, the last one too
   const rows = (over ? S.history : S.history.slice(0, -1)).map((r, n) => {
     const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>`; // game score after the inning, then that inning's points · On | In
@@ -9003,7 +9025,7 @@ function animateTotals() {
   for (const el of document.querySelectorAll("#inningBody .ht")) {
     const from = +el.dataset.from, to = +el.dataset.to;
     if (from === to) continue;
-    const t0 = performance.now() + 900; // as the points bubble bursts over it
+    const t0 = performance.now() + BAG_BURST_MS; // as the points bag bursts over it
     const step = now => {
       const k = clamp((now - t0) / 300, 0, 1);
       el.textContent = Math.round(lerp(from, to, k));
@@ -9012,7 +9034,8 @@ function animateTotals() {
     requestAnimationFrame(step);
   }
 }
-const INNING_CARD_SECS = 5;
+const INNING_CARD_SECS = 7; // (long enough to see the points bag land, burst after 3 seconds, and the new score)
+const BAG_LAND_MS = 950, BAG_BURST_MS = 3950; // the points bag lands on the winner's score, then bursts and the score jumps up
 function renderInningSheet() {
   const sheet = $("inningSheet");
   if (!((S.phase === "inning" || S.phase === "over") && S.lastInning)) { sheet.hidden = true; return; }
@@ -9040,7 +9063,7 @@ function renderInningSheet() {
         + `${gotCan && res.holes ? `<div class="center muted">🎯 ${res.holes} cornhole${res.holes > 1 ? "s" : ""} boosted your can</div>` : ""}
         ${res.newly.length ? `<div class="center big" style="color:${COL.gold}">Unlocked: ${res.newly.map(esc).join(", ")}!</div>` : ""}` : "";
     const { again, off, O, no } = againState();
-    const potAmt = S.kind === "career" ? pot(venue()) : 0;
+    const potAmt = matchPot();
     const potHTML = potAmt ? `<div class="overpot" id="overPot"><span>PRIZE</span><i class="coin"></i><b id="overPotAmt">${S.potPaid ? 0 : short(potAmt)}</b></div>` : "";
     body = `<button class="backbtn overback" id="nextBtn" aria-label="Back to the clubhouse">‹</button>${head}${potHTML}${scorecardHTML()}${rewards}
       <button class="btn go ${no ? "nope" : "green"}" id="againBtn" ${O || S.kind === "career" ? 'style="font-size:19px"' : ""} ${off ? "disabled" : ""}>${again}</button>
@@ -9067,12 +9090,12 @@ function potPayout() {
 }
 // The rematch button: what it says and whether it can be tapped.
 function againState() {
-  const fee = S.kind === "career" ? venue().fee : 0, canAgain = career.coins >= fee || (S.kind === "career" && houseCovers(S.venue));
+  const fee = S.kind === "career" && !isBeginner() ? venue().fee : 0, canAgain = career.coins >= fee || (S.kind === "career" && freeEntry(S.venue));
   const O = S.online, R = O && O.rematch, who = esc(S.names[1]), bot = S.kind === "career" && !O;
   const again = !canAgain ? "NOT ENOUGH COINS"
       : bot && S.botRematch === "asking" ? "WAITING FOR AN ANSWER…"
       : bot && S.botRematch === "declined" ? "REMATCH DECLINED"
-      : bot ? `REMATCH · <i class="coin"></i> ${short(fee)}`
+      : bot ? (fee ? `REMATCH · <i class="coin"></i> ${short(fee)}` : "REMATCH · FREE")
       : !O ? "PLAY AGAIN" + (fee ? ` · <i class="coin"></i> ${short(fee)}` : "")
       : O.gone ? (O.noRematch ? "REMATCH DECLINED" : "OPPONENT LEFT")
       : R.me ? "WAITING FOR AN ANSWER…"
@@ -9100,15 +9123,21 @@ function renderInningBody(body, sheet) {
   // The bubble's landing: a thud, a little shake.
   const hero = $("inningBody").querySelector(".hero");
   const vs = hero && hero.querySelector(".vs.left, .vs.right");
-  if (vs) { // the bubble flies to the winner's game score and bursts over it (the score counts up as it pops)
+  if (vs) { // the winner's bag is tossed onto their game score, sits there, then bursts (the score counts up as it pops)
     const w = vs.classList.contains("left") ? 0 : 1, tile = hero.querySelectorAll(".hp")[w], num = tile.querySelector(".ht");
     const cx = tile.offsetLeft + num.offsetLeft + num.offsetWidth / 2, cy = tile.offsetTop + num.offsetTop + num.offsetHeight / 2; // layout positions (the tiles are still flipping in)
     vs.style.setProperty("--bx", cx - vs.offsetWidth / 2 + "px"); vs.style.setProperty("--by", cy - vs.offsetHeight / 2 + "px");
     vs.style.setProperty("--fx", (w ? 130 : -130) + "px"); vs.style.setProperty("--fr", (w ? 200 : -200) + "deg");
+    const cv = vs.querySelector("canvas"); if (cv) { // in the player's secondary colour (pattern in the primary), so it stands out on their primary-coloured tile
+      const g = (S.gear && S.gear[w]) || bagById(career.bag);
+      const alt = g.c2 || (S.colors && S.colors[w] && palHex(S.colors[w].s)) || "#f2f2f2"; // (exclusive bags: the secondary, else white)
+      paintBag(cv.getContext("2d"), 128, 128, { ...g, c: alt, c2: g.c });
+    }
     vs.classList.add("burst");
+    setTimeout(() => { if (!sheet.hidden) { sfx.thud(); haptic("thud"); hero.classList.add("landed"); } }, BAG_LAND_MS);
     setTimeout(() => {
       if (sheet.hidden) return;
-      sfx.thud(); haptic("thud"); hero.classList.add("landed");
+      sfx.tick(); haptic("success");
       for (let i = 0; i < 14; i++) {
         const sp = document.createElement("i"), a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 45 + Math.random() * 35;
         sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px";
@@ -9116,7 +9145,7 @@ function renderInningBody(body, sheet) {
         sp.style.setProperty("--dx", Math.cos(a) * d + "px"); sp.style.setProperty("--dy", Math.sin(a) * d + "px");
         hero.appendChild(sp); setTimeout(() => sp.remove(), 700);
       }
-    }, 900);
+    }, BAG_BURST_MS);
   }
   $("nextBtn").onclick = () => { if (S.phase === "over") { sheet.hidden = true; openHub(); } else dismissScorecard(0, -1); };
   const goHome = () => { sheet.hidden = true; openHub(); showHubPage("home"); }; // home, where a new can is waiting in the cooler
@@ -9128,7 +9157,7 @@ function renderInningBody(body, sheet) {
       S.botRematch = "asking"; refreshAgain(); screenMsg(`Waiting for <b>${esc(S.names[1])}</b>…`);
       setTimeout(() => {
         if (S.phase !== "over" || S.botRematch !== "asking") return;
-        const v = S.venue, o = S.opponent, canPay = career.coins >= VENUES[v].fee || houseCovers(v);
+        const v = S.venue, o = S.opponent, canPay = career.coins >= VENUES[v].fee || freeEntry(v);
         if (canPay && Math.random() < 0.45) {
           S.botRematch = "accepted"; screenMsg(`<b>${esc(S.names[1])}</b> wants a rematch!`);
           setTimeout(() => { if (S.phase !== "over") return; sheet.hidden = true; startMatch("career", v, null, { name: o.name, avatar: o.avatar, style: o.style, colors: S.oppColors }); }, 900);
@@ -9257,18 +9286,18 @@ function renderHub() {
   // The side cards show the same top as the front card (centred label and name), so nothing jumps as they swipe in.
   const peek = (i, cls) => i === -1 ? practicePeek(cls) : i < 0 || i >= VENUES.length ? "" : `<div class="venue side ${cls}" data-go="${i}"><div class="lvlno">Court ${i + 1} of ${VENUES.length}</div><h3>${venueUnlocked(i) ? "" : "🔒 "}${esc(VENUES[i].name)}</h3></div>`;
   $("venueCard").innerHTML = `${peek(hubVenue - 1, "prev")}<div class="venue cur"><div class="lvlno">Court ${hubVenue + 1} of ${VENUES.length}</div><h3>${esc(v.name)}</h3>
-    <div class="facts">${chip("Entry", houseCovers(hubVenue) ? "Free" : '<i class="coin"></i> ' + short(v.fee))}${chip("Payout", '<i class="coin"></i> ' + short(pot(v)))}${chip("Stars", `+${starsForWin(hubVenue)}/−${starsForLoss(hubVenue)}`)}${chip("Wind", v.wind[0] === v.wind[1] ? `${v.wind[0]}` : `${v.wind[0]}–${v.wind[1]}`)}</div>
+    <div class="facts">${chip("Entry", freeEntry(hubVenue) ? "Free" : '<i class="coin"></i> ' + short(v.fee))}${isBeginner() ? chip("Win", "🥫 Can") : chip("Payout", '<i class="coin"></i> ' + short(pot(v)))}${chip("Stars", `+${starsForWin(hubVenue)}/−${starsForLoss(hubVenue)}`)}${chip("Wind", v.wind[0] === v.wind[1] ? `${v.wind[0]}` : `${v.wind[0]}–${v.wind[1]}`)}</div>
     ${open ? track : ""}
     ${open ? "" : v.soon ? `<div class="locked">🚧 Coming soon</div>` : `<div class="locked">🔒 Earn all ${prev.max} ⭐<br>at ${esc(prev.name)}</div>`}<button class="btn green go" id="playBtn"></button></div>${peek(hubVenue + 1, "next")}
     <div class="vdots"><i></i>${VENUES.map((_, i) => `<i class="${i === hubVenue ? "on" : ""}"></i>`).join("")}</div>`;
   for (const el of $("venueCard").querySelectorAll("[data-go]")) el.onclick = () => { hubVenue = +el.dataset.go; renderHub(); };
   fitChips($("venueCard")); document.fonts?.ready.then(() => fitChips($("venueCard")));
   $("playBtn").onclick = () => { initAudio(); playCourt(hubVenue); };
-    const play = $("playBtn"), afford = career.coins >= v.fee || houseCovers(hubVenue);
+    const play = $("playBtn"), afford = career.coins >= v.fee || freeEntry(hubVenue);
   renderHubExtras(); rollSeason(); renderSeasonBadge(); renderDaily(); renderBBBtn();
   const nb = newCount(); $("gearBadge").hidden = !nb; $("gearBadge").textContent = nb; // items your cards just unlocked: they're in Bags & Boards
   play.disabled = !open || !afford;
-  play.innerHTML = !open ? (v.soon ? "COMING SOON" : "LOCKED") : !afford ? (dailyReady() ? "NOT ENOUGH COINS · OPEN 🎁" : `NOT ENOUGH COINS · 🎁 IN ${timeText(giftNextIn())}`) : houseCovers(hubVenue) ? "PLAY · ON THE HOUSE" : `PLAY · <i class="coin"></i> ${short(v.fee)}`;
+  play.innerHTML = !open ? (v.soon ? "COMING SOON" : "LOCKED") : !afford ? (dailyReady() ? "NOT ENOUGH COINS · OPEN 🎁" : `NOT ENOUGH COINS · 🎁 IN ${timeText(giftNextIn())}`) : isBeginner() ? "PLAY · FREE" : houseCovers(hubVenue) ? "PLAY · ON THE HOUSE" : `PLAY · <i class="coin"></i> ${short(v.fee)}`;
 }
 // Game Center: the iPhone app signs the player in and opens Apple's leaderboards.
 // Game Center: your handle defaults to your Game Center name until you choose your own.
@@ -9820,7 +9849,7 @@ resize(); openHub(); settleInterruptedMatch();
 // the first time the game is opened: the clubhouse tour, once the title has faded out
 setTimeout(() => { if ($("livesSheet").hidden && S.phase === "hub") { startTour(false); if (career.tourDone && career.roughOffer != null) offerStarTrade(); else if (career.tourDone) offerWelcome(); } }, 3400); // (an offer left over from last time)
 postNative("store", "load"); // ask the iPhone app for real, local prices
-postNative("gamecenter", "signin"); // sign in to Game Center (iOS shows its own sheet if needed)
+postNative("gamecenter", "signin-quiet"); // sign in to Game Center silently (players already signed in on the phone); the sign-in screen waits until the player asks (welcome tour, Settings, Rankings)
 // Splash: hold the title for a few seconds, then fade into the clubhouse.
 // Before it fades: a bag lands on the board, slides up into the hole, and the hole bursts with stars.
 function splashThrow() {
@@ -9861,7 +9890,7 @@ requestAnimationFrame(frame);
 // The pot: while you pick your bag, each player's buy-in flies out of their tile into the POT bubble under the tiles
 // (the total counts up, then the bubble pops).
 function potIntro() {
-  const bub = $("potBubble"), amt = S.kind === "career" ? pot(venue()) : 0;
+  const bub = $("potBubble"), amt = matchPot();
   if (!amt) { bub.hidden = true; return; }
   const tiles = $("card0").getBoundingClientRect();
   bub.style.top = (tiles.bottom + 10) + "px"; $("bagPick").style.setProperty("--bptop", (tiles.bottom + 64) + "px");

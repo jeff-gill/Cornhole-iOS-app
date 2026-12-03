@@ -106,7 +106,11 @@ struct WebGameView: UIViewRepresentable {
                 let store = self.store
                 Task { await store.restore() }
             case "gamecenter":
-                if message.body as? String == "signin-now" { gameCenter.signIn() } else { gameCenter.authenticate() }
+                switch message.body as? String {
+                case "signin-now": gameCenter.signIn()
+                case "signin-quiet": gameCenter.authenticate(quiet: true)
+                default: gameCenter.authenticate()
+                }
             case "score":
                 if let json = message.body as? String { gameCenter.submit(json) }
             case "leaderboards":

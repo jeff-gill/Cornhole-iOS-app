@@ -516,7 +516,7 @@ function openSeason(tab) {
       <div class="muted">${up ? `Top ${up} move up` : "The top title"}${down ? ` · bottom ${down} move down` : ""}. ${where}</div>`;
   }
   const head = `<div class="big">${TITLE_ICONS[s.title]} ${TITLES[s.title]} · <i class="coin" style="width:20px;height:20px;vertical-align:-3px"></i> ${short(s.points)} won</div><div class="muted">${days} day${days > 1 ? "s" : ""} left this season.</div>`;
-  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Win ${BEGINNER_WINS} matches to become a <b>Rookie</b> and start climbing the season titles.</div>`;
+  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Your matches are free while you learn. Win ${BEGINNER_WINS} matches to become a <b>Rookie</b> and start climbing the season titles.</div>`;
   const body = isBeginner() && rankTab !== "gc" ? learner : rankTab === "group" ? head + group
     : rankTab === "ladder" ? `${head}<div class="muted infotext">Your season score is the coins you win from matches this month. Each season is a calendar month, and every title is a league split into groups of up to 100. The higher the title, the harder it is to move up. As many players drop into each title as move up out of it, so groups stay full. Play at least ${MIN_MATCHES_TO_PROMOTE} matches to be promoted. The top 20 in each group win a can (Platinum for 1st, Gold for 2nd, Silver for 3rd, Picnic White for the rest, one better for every title above Rookie), and each title adds 5% more cards to every can you open.</div><div class="ladder">${rows}</div>`
     : `<div class="muted">The worldwide Game Center leaderboards.</div>
@@ -641,7 +641,7 @@ function practiceCfg() {
 }
 function openPractice() { renderPractice(); $("practiceSheet").hidden = false; }
 function renderPractice() {
-  const P = practiceCfg(), v = VENUES[hubVenue];
+  const P = practiceCfg(), vi = hubVenue >= 0 ? hubVenue : Math.max(0, sceneVenue), v = VENUES[vi]; // (from the Practice card, hubVenue is -1: play on the court behind it)
   const slots = P.players === 1 ? [["You", 0]] : P.players === 2 ? [["Player 1", 0], ["Player 2", 1]] : [["Team 1 · A", 0], ["Team 2 · A", 1], ["Team 1 · B", 0], ["Team 2 · B", 1]];
   $("practiceBody").innerHTML = `<h2>Practice</h2><div class="muted">${esc(v.name)} · no entry fee or stars</div>
     <div class="label">Players</div>
@@ -659,7 +659,7 @@ function renderPractice() {
   $("pStart").onclick = () => {
     const names = P.names.map((n, i) => (n || "").trim() || ["Player 1", "Player 2", "Player 3", "Player 4"][i]);
     S.practice = { players: P.players, names, wind: P.wind };
-    $("practiceSheet").hidden = true; initAudio(); startMatch("pass", hubVenue);
+    $("practiceSheet").hidden = true; initAudio(); startMatch("pass", vi);
   };
 }
 
@@ -687,6 +687,18 @@ function endTour() {
   career.tourDone = true; save(); tourAt = -1;
   $("tourSpot").style.display = "none"; $("tour").classList.add("dim");
   const card = $("tourCard"); card.style.left = card.style.top = ""; card.classList.add("mid");
+  // Not signed in to Game Center: ask here, in the clubhouse, rather than iOS popping its sign-in up during a match.
+  if (nativeBridge && nativeBridge.gamecenter && !gcSignedIn && !career.gcAsked) {
+    career.gcAsked = true; save();
+    card.innerHTML = `<h3>🎮 Sign in to Game Center?</h3><p>It saves your progress to your Apple Account and unlocks <b>Rankings</b> and online <b>Throwdowns</b>. You can also sign in later in <b>Settings</b>.</p>
+      <div class="row" style="gap:10px;justify-content:space-between"><button class="btn ghost" id="gcLater">NOT NOW</button><button class="btn green" id="gcYes">SIGN IN</button></div>`;
+    $("gcLater").onclick = () => tourAllSet(card);
+    $("gcYes").onclick = () => { postNative("gamecenter", "signin-now"); tourAllSet(card); };
+    return;
+  }
+  tourAllSet(card);
+}
+function tourAllSet(card) {
   card.innerHTML = `<h3>You're all set!</h3><p>You can find <b>How to Play & Rules</b> and this tour any time in <b>Settings</b>, at the bottom right.</p><button class="btn green" id="tourDone">LET'S PLAY</button>`;
   $("tourDone").onclick = () => { $("tour").hidden = true; };
 }

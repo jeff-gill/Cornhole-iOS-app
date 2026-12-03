@@ -356,7 +356,7 @@ function scorecardHTML() {
     </div>`; // the game score is the big number; the inning just played sits under it
   // The points bubble sits on the bottom inside corner of the winner's tile (it drops in; see head.html).
   const badge = h.winner === null ? `<div class="vs wash">WASH</div>`
-    : `<div class="vs ${h.winner === 0 ? "left" : "right"}" style="--c:${COL.bubble}"><span class="flipin">+${h.awarded}</span></div>`; // always green: no player tile is ever green
+    : `<div class="vs bagvs ${h.winner === 0 ? "left" : "right"}"><canvas width="128" height="128"></canvas><span class="flipin">+${h.awarded}</span></div>`; // the winner's own bag, with the points on it
   const over = S.phase === "over", last = S.history.length - 1; // the match is over: list every inning, the last one too
   const rows = (over ? S.history : S.history.slice(0, -1)).map((r, n) => {
     const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>`; // game score after the inning, then that inning's points · On | In
@@ -372,7 +372,7 @@ function animateTotals() {
   for (const el of document.querySelectorAll("#inningBody .ht")) {
     const from = +el.dataset.from, to = +el.dataset.to;
     if (from === to) continue;
-    const t0 = performance.now() + 900; // as the points bubble bursts over it
+    const t0 = performance.now() + BAG_BURST_MS; // as the points bag bursts over it
     const step = now => {
       const k = clamp((now - t0) / 300, 0, 1);
       el.textContent = Math.round(lerp(from, to, k));
@@ -381,7 +381,8 @@ function animateTotals() {
     requestAnimationFrame(step);
   }
 }
-const INNING_CARD_SECS = 5;
+const INNING_CARD_SECS = 7; // (long enough to see the points bag land, burst after 3 seconds, and the new score)
+const BAG_LAND_MS = 950, BAG_BURST_MS = 3950; // the points bag lands on the winner's score, then bursts and the score jumps up
 function renderInningSheet() {
   const sheet = $("inningSheet");
   if (!((S.phase === "inning" || S.phase === "over") && S.lastInning)) { sheet.hidden = true; return; }
@@ -409,7 +410,7 @@ function renderInningSheet() {
         + `${gotCan && res.holes ? `<div class="center muted">🎯 ${res.holes} cornhole${res.holes > 1 ? "s" : ""} boosted your can</div>` : ""}
         ${res.newly.length ? `<div class="center big" style="color:${COL.gold}">Unlocked: ${res.newly.map(esc).join(", ")}!</div>` : ""}` : "";
     const { again, off, O, no } = againState();
-    const potAmt = S.kind === "career" ? pot(venue()) : 0;
+    const potAmt = matchPot();
     const potHTML = potAmt ? `<div class="overpot" id="overPot"><span>PRIZE</span><i class="coin"></i><b id="overPotAmt">${S.potPaid ? 0 : short(potAmt)}</b></div>` : "";
     body = `<button class="backbtn overback" id="nextBtn" aria-label="Back to the clubhouse">‹</button>${head}${potHTML}${scorecardHTML()}${rewards}
       <button class="btn go ${no ? "nope" : "green"}" id="againBtn" ${O || S.kind === "career" ? 'style="font-size:19px"' : ""} ${off ? "disabled" : ""}>${again}</button>
@@ -436,12 +437,12 @@ function potPayout() {
 }
 // The rematch button: what it says and whether it can be tapped.
 function againState() {
-  const fee = S.kind === "career" ? venue().fee : 0, canAgain = career.coins >= fee || (S.kind === "career" && houseCovers(S.venue));
+  const fee = S.kind === "career" && !isBeginner() ? venue().fee : 0, canAgain = career.coins >= fee || (S.kind === "career" && freeEntry(S.venue));
   const O = S.online, R = O && O.rematch, who = esc(S.names[1]), bot = S.kind === "career" && !O;
   const again = !canAgain ? "NOT ENOUGH COINS"
       : bot && S.botRematch === "asking" ? "WAITING FOR AN ANSWER…"
       : bot && S.botRematch === "declined" ? "REMATCH DECLINED"
-      : bot ? `REMATCH · <i class="coin"></i> ${short(fee)}`
+      : bot ? (fee ? `REMATCH · <i class="coin"></i> ${short(fee)}` : "REMATCH · FREE")
       : !O ? "PLAY AGAIN" + (fee ? ` · <i class="coin"></i> ${short(fee)}` : "")
       : O.gone ? (O.noRematch ? "REMATCH DECLINED" : "OPPONENT LEFT")
       : R.me ? "WAITING FOR AN ANSWER…"
@@ -469,15 +470,21 @@ function renderInningBody(body, sheet) {
   // The bubble's landing: a thud, a little shake.
   const hero = $("inningBody").querySelector(".hero");
   const vs = hero && hero.querySelector(".vs.left, .vs.right");
-  if (vs) { // the bubble flies to the winner's game score and bursts over it (the score counts up as it pops)
+  if (vs) { // the winner's bag is tossed onto their game score, sits there, then bursts (the score counts up as it pops)
     const w = vs.classList.contains("left") ? 0 : 1, tile = hero.querySelectorAll(".hp")[w], num = tile.querySelector(".ht");
     const cx = tile.offsetLeft + num.offsetLeft + num.offsetWidth / 2, cy = tile.offsetTop + num.offsetTop + num.offsetHeight / 2; // layout positions (the tiles are still flipping in)
     vs.style.setProperty("--bx", cx - vs.offsetWidth / 2 + "px"); vs.style.setProperty("--by", cy - vs.offsetHeight / 2 + "px");
     vs.style.setProperty("--fx", (w ? 130 : -130) + "px"); vs.style.setProperty("--fr", (w ? 200 : -200) + "deg");
+    const cv = vs.querySelector("canvas"); if (cv) { // in the player's secondary colour (pattern in the primary), so it stands out on their primary-coloured tile
+      const g = (S.gear && S.gear[w]) || bagById(career.bag);
+      const alt = g.c2 || (S.colors && S.colors[w] && palHex(S.colors[w].s)) || "#f2f2f2"; // (exclusive bags: the secondary, else white)
+      paintBag(cv.getContext("2d"), 128, 128, { ...g, c: alt, c2: g.c });
+    }
     vs.classList.add("burst");
+    setTimeout(() => { if (!sheet.hidden) { sfx.thud(); haptic("thud"); hero.classList.add("landed"); } }, BAG_LAND_MS);
     setTimeout(() => {
       if (sheet.hidden) return;
-      sfx.thud(); haptic("thud"); hero.classList.add("landed");
+      sfx.tick(); haptic("success");
       for (let i = 0; i < 14; i++) {
         const sp = document.createElement("i"), a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 45 + Math.random() * 35;
         sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px";
@@ -485,7 +492,7 @@ function renderInningBody(body, sheet) {
         sp.style.setProperty("--dx", Math.cos(a) * d + "px"); sp.style.setProperty("--dy", Math.sin(a) * d + "px");
         hero.appendChild(sp); setTimeout(() => sp.remove(), 700);
       }
-    }, 900);
+    }, BAG_BURST_MS);
   }
   $("nextBtn").onclick = () => { if (S.phase === "over") { sheet.hidden = true; openHub(); } else dismissScorecard(0, -1); };
   const goHome = () => { sheet.hidden = true; openHub(); showHubPage("home"); }; // home, where a new can is waiting in the cooler
@@ -497,7 +504,7 @@ function renderInningBody(body, sheet) {
       S.botRematch = "asking"; refreshAgain(); screenMsg(`Waiting for <b>${esc(S.names[1])}</b>…`);
       setTimeout(() => {
         if (S.phase !== "over" || S.botRematch !== "asking") return;
-        const v = S.venue, o = S.opponent, canPay = career.coins >= VENUES[v].fee || houseCovers(v);
+        const v = S.venue, o = S.opponent, canPay = career.coins >= VENUES[v].fee || freeEntry(v);
         if (canPay && Math.random() < 0.45) {
           S.botRematch = "accepted"; screenMsg(`<b>${esc(S.names[1])}</b> wants a rematch!`);
           setTimeout(() => { if (S.phase !== "over") return; sheet.hidden = true; startMatch("career", v, null, { name: o.name, avatar: o.avatar, style: o.style, colors: S.oppColors }); }, 900);
@@ -626,18 +633,18 @@ function renderHub() {
   // The side cards show the same top as the front card (centred label and name), so nothing jumps as they swipe in.
   const peek = (i, cls) => i === -1 ? practicePeek(cls) : i < 0 || i >= VENUES.length ? "" : `<div class="venue side ${cls}" data-go="${i}"><div class="lvlno">Court ${i + 1} of ${VENUES.length}</div><h3>${venueUnlocked(i) ? "" : "🔒 "}${esc(VENUES[i].name)}</h3></div>`;
   $("venueCard").innerHTML = `${peek(hubVenue - 1, "prev")}<div class="venue cur"><div class="lvlno">Court ${hubVenue + 1} of ${VENUES.length}</div><h3>${esc(v.name)}</h3>
-    <div class="facts">${chip("Entry", houseCovers(hubVenue) ? "Free" : '<i class="coin"></i> ' + short(v.fee))}${chip("Payout", '<i class="coin"></i> ' + short(pot(v)))}${chip("Stars", `+${starsForWin(hubVenue)}/−${starsForLoss(hubVenue)}`)}${chip("Wind", v.wind[0] === v.wind[1] ? `${v.wind[0]}` : `${v.wind[0]}–${v.wind[1]}`)}</div>
+    <div class="facts">${chip("Entry", freeEntry(hubVenue) ? "Free" : '<i class="coin"></i> ' + short(v.fee))}${isBeginner() ? chip("Win", "🥫 Can") : chip("Payout", '<i class="coin"></i> ' + short(pot(v)))}${chip("Stars", `+${starsForWin(hubVenue)}/−${starsForLoss(hubVenue)}`)}${chip("Wind", v.wind[0] === v.wind[1] ? `${v.wind[0]}` : `${v.wind[0]}–${v.wind[1]}`)}</div>
     ${open ? track : ""}
     ${open ? "" : v.soon ? `<div class="locked">🚧 Coming soon</div>` : `<div class="locked">🔒 Earn all ${prev.max} ⭐<br>at ${esc(prev.name)}</div>`}<button class="btn green go" id="playBtn"></button></div>${peek(hubVenue + 1, "next")}
     <div class="vdots"><i></i>${VENUES.map((_, i) => `<i class="${i === hubVenue ? "on" : ""}"></i>`).join("")}</div>`;
   for (const el of $("venueCard").querySelectorAll("[data-go]")) el.onclick = () => { hubVenue = +el.dataset.go; renderHub(); };
   fitChips($("venueCard")); document.fonts?.ready.then(() => fitChips($("venueCard")));
   $("playBtn").onclick = () => { initAudio(); playCourt(hubVenue); };
-    const play = $("playBtn"), afford = career.coins >= v.fee || houseCovers(hubVenue);
+    const play = $("playBtn"), afford = career.coins >= v.fee || freeEntry(hubVenue);
   renderHubExtras(); rollSeason(); renderSeasonBadge(); renderDaily(); renderBBBtn();
   const nb = newCount(); $("gearBadge").hidden = !nb; $("gearBadge").textContent = nb; // items your cards just unlocked: they're in Bags & Boards
   play.disabled = !open || !afford;
-  play.innerHTML = !open ? (v.soon ? "COMING SOON" : "LOCKED") : !afford ? (dailyReady() ? "NOT ENOUGH COINS · OPEN 🎁" : `NOT ENOUGH COINS · 🎁 IN ${timeText(giftNextIn())}`) : houseCovers(hubVenue) ? "PLAY · ON THE HOUSE" : `PLAY · <i class="coin"></i> ${short(v.fee)}`;
+  play.innerHTML = !open ? (v.soon ? "COMING SOON" : "LOCKED") : !afford ? (dailyReady() ? "NOT ENOUGH COINS · OPEN 🎁" : `NOT ENOUGH COINS · 🎁 IN ${timeText(giftNextIn())}`) : isBeginner() ? "PLAY · FREE" : houseCovers(hubVenue) ? "PLAY · ON THE HOUSE" : `PLAY · <i class="coin"></i> ${short(v.fee)}`;
 }
 // Game Center: the iPhone app signs the player in and opens Apple's leaderboards.
 // Game Center: your handle defaults to your Game Center name until you choose your own.
@@ -1189,7 +1196,7 @@ resize(); openHub(); settleInterruptedMatch();
 // the first time the game is opened: the clubhouse tour, once the title has faded out
 setTimeout(() => { if ($("livesSheet").hidden && S.phase === "hub") { startTour(false); if (career.tourDone && career.roughOffer != null) offerStarTrade(); else if (career.tourDone) offerWelcome(); } }, 3400); // (an offer left over from last time)
 postNative("store", "load"); // ask the iPhone app for real, local prices
-postNative("gamecenter", "signin"); // sign in to Game Center (iOS shows its own sheet if needed)
+postNative("gamecenter", "signin-quiet"); // sign in to Game Center silently (players already signed in on the phone); the sign-in screen waits until the player asks (welcome tour, Settings, Rankings)
 // Splash: hold the title for a few seconds, then fade into the clubhouse.
 // Before it fades: a bag lands on the board, slides up into the hole, and the hole bursts with stars.
 function splashThrow() {
@@ -1230,7 +1237,7 @@ requestAnimationFrame(frame);
 // The pot: while you pick your bag, each player's buy-in flies out of their tile into the POT bubble under the tiles
 // (the total counts up, then the bubble pops).
 function potIntro() {
-  const bub = $("potBubble"), amt = S.kind === "career" ? pot(venue()) : 0;
+  const bub = $("potBubble"), amt = matchPot();
   if (!amt) { bub.hidden = true; return; }
   const tiles = $("card0").getBoundingClientRect();
   bub.style.top = (tiles.bottom + 10) + "px"; $("bagPick").style.setProperty("--bptop", (tiles.bottom + 64) + "px");
