@@ -971,6 +971,7 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
   font-size: 16px; font-weight: 900; line-height: 1.3; padding: 10px 14px; border-radius: 18px; background: rgba(8,46,12,.88); border: 3px solid var(--gold);
   box-shadow: 0 5px 0 rgba(0,0,0,.3); animation: coachbob 1.6s ease-in-out infinite; }
 #coach b { color: var(--gold); }
+#coach .coachskip { pointer-events: auto; display: block; margin: 6px auto 0; padding: 4px 10px; background: none; border: 0; color: var(--ink-dim); font: 800 13px/1.2 Nunito, system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
 #coach.top { bottom: auto; top: 64px; width: min(70%, 360px); font-size: 14px; }
 @keyframes coachbob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }
 .toast { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); background: linear-gradient(#ffe27a, #ffc93a); color: #3a2600; font-family: var(--font-display);
@@ -1935,9 +1936,9 @@ const homeDate = () => { if (typeof career === "object" && career && career.tz =
 const nativeBridge = (() => { try { return window.webkit && window.webkit.messageHandlers; } catch (e) { return null; } })();
 function postNative(name, body) { try { if (nativeBridge && nativeBridge[name]) nativeBridge[name].postMessage(body); } catch (e) { /* not in the app */ } }
 const haptic = kind => { if (career.haptics !== false) postNative("haptic", kind); };
-// Beginner: every new player starts here. Win BEGINNER_WINS matches, the last two in a row, to become a Rookie. Until
+// Beginner: every new player starts here. Win BEGINNER_WINS matches to become a Rookie. Until
 // then Bags & Boards stays locked, every can you win is a Picnic White, and there's no season ladder yet.
-const BEGINNER_WINS = 5;
+const BEGINNER_WINS = 3;
 const isBeginner = () => career.graduated === false;
 let career = fresh();
 function careerFrom(raw) {
@@ -2546,7 +2547,7 @@ function finishMatch() {
   if (!won && clockNow() - (career.roughAt || 0) >= 7 * 86400000 && (career.roughLosses >= 10 || career.recent.length >= 10 && career.recent.filter(x => !x).length >= 8)) career.roughOffer = S.venue;
   const newly = updateUnlocks();
   save();
-  if (isBeginner() && won && career.wins >= BEGINNER_WINS && career.winStreak >= 2) { career.graduated = true; career.justGraduated = true; save(); joinSeason(); }
+  if (isBeginner() && won && career.wins >= BEGINNER_WINS) { career.graduated = true; career.justGraduated = true; save(); joinSeason(); }
   if (!isBeginner()) addSeasonPoints(won ? coins : 0); // the season score: coins won from matches this month
   S.result = { won, starDelta: courtStars(S.venue) - before, coins, newly: newly.map(x => x.name), can, coolerFull, holes, season: won ? coins : 0 };
   postScores();
@@ -3604,7 +3605,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796333834`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796335466`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5118,7 +5119,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796333834`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796335466`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5129,7 +5130,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796333834`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796335466`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -7425,7 +7426,7 @@ function renderProfile() {
       <button class="btn ghost" id="setHelp" style="width:100%;margin-top:12px;font-size:17px;padding:12px">❓ How to Play &amp; Rules</button>
       <button class="btn ghost" id="setTour" style="width:100%;margin-top:8px;font-size:17px;padding:12px">🧭 Clubhouse tour</button>
       <div class="row" style="justify-content:center;gap:4px 18px;flex-wrap:wrap;margin-top:12px;font-size:14px"><button class="linkbtn" id="setPrivacy">Privacy Policy</button><button class="linkbtn" id="setTerms">Terms of Service</button></div>
-      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 29</div>
+      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 30</div>
       <button class="linkbtn" id="setReset" style="display:block;margin:14px auto 0;font-size:13px;color:#ff8a7a">Start over (erase my progress)</button>
       ${window.__debugBuild || !nativeBridge ? `<button class="btn ghost" id="setTestWins" style="margin-top:10px">🧪 Test: +5 wins</button><button class="btn ghost" id="setTestNew" style="margin-top:8px">🧪 Test: unlock 3 new items</button>` : ""}`;
     if ($("setTestNew")) $("setTestNew").onclick = () => { // (Xcode builds and the browser preview only: try out the NEW! badges)
@@ -7440,11 +7441,12 @@ function renderProfile() {
       save(); closePages(); openHub();
     };
     $("setReset").onclick = () => showChoice(`<div class="lifebig">⚠️</div><h2>Start over?</h2><div class="muted">This erases your coins, bottle caps, stars, courts, cans and items on every device signed in to your Game Center / iCloud account. It can't be undone.<br><br>Things you bought with real money come back with <b>Restore purchases</b> in the Store.</div>`,
-      "ERASE", () => showChoice(`<h2>Are you sure?</h2><div class="muted">Everything goes back to a brand-new game.</div>`, "YES, START OVER", () => {
-        // a brand-new player (new guest name too), but without the tutorial and tour
-        career = { ...fresh(), tourDone: true, tutorialDone: true, tourGift: true }; save(); // saved now, so it's the newest copy everywhere
+      "ERASE", () => showChoice(`<h2>Are you sure?</h2><div class="muted">Everything goes back to a brand-new game, tour and tutorial included.</div>`, "YES, START OVER", () => {
+        // a brand-new player (new guest name too), exactly like a first launch: the clubhouse tour, then the coached first match
+        career = fresh(); save(); // saved now, so it's the newest copy everywhere
         // start over in place (a reload in the iPhone app would bring back the copy the app handed the game at launch)
         updateUnlocks(); hubVenue = 0; closePages(); showHubPage("home"); renderHub();
+        setTimeout(() => { if (S.phase === "hub") startTour(false); }, 600);
       }, "CANCEL", null, "red"), "CANCEL", null, "red");
     $("setPrivacy").onclick = () => openLink(LEGAL_URL + "privacy.html");
     $("setTerms").onclick = () => openLink(LEGAL_URL + "terms.html");
@@ -7617,7 +7619,7 @@ function openLink(url) { if (nativeBridge && nativeBridge.open) postNative("open
 // ── Season badge and ladder
 function beginnerHTML() {
   const w = career.wins || 0;
-  return w < BEGINNER_WINS ? `${w} of ${BEGINNER_WINS} wins to Rookie` : `Win 2 in a row for Rookie`;
+  return `${Math.min(w, BEGINNER_WINS)} of ${BEGINNER_WINS} wins to Rookie`;
 }
 function renderSeasonBadge() {
   if (isBeginner()) { $("seasonBtn").innerHTML = `🌱 <b>Beginner</b> · ${beginnerHTML()}`; return; }
@@ -7646,7 +7648,7 @@ function openSeason(tab) {
       <div class="muted">${up ? `Top ${up} move up` : "The top title"}${down ? ` · bottom ${down} move down` : ""}. ${where}</div>`;
   }
   const head = `<div class="big">${TITLE_ICONS[s.title]} ${TITLES[s.title]} · <i class="coin" style="width:20px;height:20px;vertical-align:-3px"></i> ${short(s.points)} won</div><div class="muted">${days} day${days > 1 ? "s" : ""} left this season.</div>`;
-  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Win ${BEGINNER_WINS} matches, the last two in a row, to become a <b>Rookie</b> and start climbing the season titles.</div>`;
+  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Win ${BEGINNER_WINS} matches to become a <b>Rookie</b> and start climbing the season titles.</div>`;
   const body = isBeginner() && rankTab !== "gc" ? learner : rankTab === "group" ? head + group
     : rankTab === "ladder" ? `${head}<div class="muted infotext">Your season score is the coins you win from matches this month. Each season is a calendar month, and every title is a league split into groups of up to 100. The higher the title, the harder it is to move up. As many players drop into each title as move up out of it, so groups stay full. Play at least ${MIN_MATCHES_TO_PROMOTE} matches to be promoted. The top 20 in each group win a can (Platinum for 1st, Gold for 2nd, Silver for 3rd, Picnic White for the rest, one better for every title above Rookie), and each title adds 5% more cards to every can you open.</div><div class="ladder">${rows}</div>`
     : `<div class="muted">The worldwide Game Center leaderboards.</div>
@@ -8949,14 +8951,18 @@ function ui() {
 // First career match only: one step at a time, following what the player is doing.
 function coachText() {
   if (S.kind !== "career" || career.tutorialDone || isCPU(S.player)) return "";
-  if (S.phase === "aiming" && !S.end) return "👆 <b>Tap the board</b> where you want your bag to finish.";
-  if (S.phase === "aiming" && !S.tut.dragged) return "👉 <b>Drag the yellow ring</b> to pick where it lands first. Close to the green spot sticks, farther back slides.";
-  if (S.phase === "aiming") return "👇 Happy with it? <b>Tap THROW.</b>";
+  const skip = `<button id="coachSkip" class="coachskip">Skip tutorial</button>`; // (only while aiming: during the pull a tap would start a throw)
+  if (S.phase === "aiming" && !S.end) return "👆 <b>Tap the board</b> where you want your bag to finish." + skip;
+  if (S.phase === "aiming" && !S.tut.dragged) return "👉 <b>Drag the yellow ring</b> to pick where it lands first. Close to the green spot sticks, farther back slides." + skip;
+  if (S.phase === "aiming") return "👇 Happy with it? <b>Tap THROW.</b>" + skip;
   if (S.phase === "throw" && !S.pull.active) return "⬇️ <b>Pull down anywhere</b> and watch the ring fill.";
   if (S.phase === "throw") return "Let go when the ring is in the <b>gold</b> and the <b>arrow points straight</b>. Red is OVERDRIVE!";
   if (S.phase === "flight" && S.tut.thrown) return "🌬️ The <b>wind</b> (top left) pushes your bag. Aim a little into it next time.";
   return "";
 }
+// "Skip tutorial" on the coach bubble: no more hints (and the turn clock runs from the next turn, as in any match).
+$("coach").addEventListener("pointerdown", e => { if (e.target.closest("#coachSkip")) e.stopPropagation(); });
+$("coach").addEventListener("click", e => { if (!e.target.closest("#coachSkip")) return; career.tutorialDone = true; save(); sfx.tick(); ui(); });
 function renderCoach() {
   const el = $("coach"), text = coachText();
   el.hidden = !text;
@@ -8965,6 +8971,9 @@ function renderCoach() {
   $("swipeHint").hidden = !(S.phase === "throw" && !S.pull.active && !isCPU(S.player)); // a finger showing the pull-down, until they start pulling
   if (text && el.innerHTML !== text) el.innerHTML = text;
   if (text) $("hint").hidden = true;
+  // at the bottom, sit above the corner IN | ON tables and bag rows (not behind them)
+  const bg = $("iobag0"), io = $("io0");
+  el.style.bottom = text && !el.classList.contains("top") && !io.hidden ? (bg.hidden ? parseFloat(getComputedStyle(io).bottom) + io.offsetHeight : parseFloat(bg.style.bottom) + bg.offsetHeight) + 8 + "px" : "";
 }
 // Between innings: a highlight card for the inning just played (inning scores, On | In, the points that counted and the
 // game totals counting up), then the innings played so far with each player's running total.
@@ -9298,7 +9307,7 @@ for (const b of document.querySelectorAll("#navbar button")) b.onclick = () => {
   if (n === "rank") { openSeason(); return; }
   if (n === "home") showHubPage("home");
   else if (n === "store") { shopMode("store"); shopMsg = ""; shopTab = "store"; renderShop(); $("shop").hidden = false; $("shop").classList.add("noback"); }
-  else if (n === "gear" && isBeginner()) showInfo(`<div class="lifebig">🔒</div><h2>Bags &amp; Boards</h2><div class="muted">Unlocks when you reach <b>Rookie</b>: win ${BEGINNER_WINS} matches, the last two in a row.<br><br>${beginnerHTML()}.</div>`);
+  else if (n === "gear" && isBeginner()) showInfo(`<div class="lifebig">🔒</div><h2>Bags &amp; Boards</h2><div class="muted">Unlocks when you reach <b>Rookie</b>: win ${BEGINNER_WINS} matches.<br><br>${beginnerHTML()}.</div>`);
   else if (n === "gear") { shopMode("gear"); shopTab = "bags"; openShopNews(); $("shop").classList.add("noback"); }
   else if (n === "settings") { openAvatars("settings"); $("avatarSheet").classList.add("noback"); }
 };

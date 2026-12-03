@@ -309,11 +309,12 @@ function renderProfile() {
       save(); closePages(); openHub();
     };
     $("setReset").onclick = () => showChoice(`<div class="lifebig">⚠️</div><h2>Start over?</h2><div class="muted">This erases your coins, bottle caps, stars, courts, cans and items on every device signed in to your Game Center / iCloud account. It can't be undone.<br><br>Things you bought with real money come back with <b>Restore purchases</b> in the Store.</div>`,
-      "ERASE", () => showChoice(`<h2>Are you sure?</h2><div class="muted">Everything goes back to a brand-new game.</div>`, "YES, START OVER", () => {
-        // a brand-new player (new guest name too), but without the tutorial and tour
-        career = { ...fresh(), tourDone: true, tutorialDone: true, tourGift: true }; save(); // saved now, so it's the newest copy everywhere
+      "ERASE", () => showChoice(`<h2>Are you sure?</h2><div class="muted">Everything goes back to a brand-new game, tour and tutorial included.</div>`, "YES, START OVER", () => {
+        // a brand-new player (new guest name too), exactly like a first launch: the clubhouse tour, then the coached first match
+        career = fresh(); save(); // saved now, so it's the newest copy everywhere
         // start over in place (a reload in the iPhone app would bring back the copy the app handed the game at launch)
         updateUnlocks(); hubVenue = 0; closePages(); showHubPage("home"); renderHub();
+        setTimeout(() => { if (S.phase === "hub") startTour(false); }, 600);
       }, "CANCEL", null, "red"), "CANCEL", null, "red");
     $("setPrivacy").onclick = () => openLink(LEGAL_URL + "privacy.html");
     $("setTerms").onclick = () => openLink(LEGAL_URL + "terms.html");
@@ -486,7 +487,7 @@ function openLink(url) { if (nativeBridge && nativeBridge.open) postNative("open
 // ── Season badge and ladder
 function beginnerHTML() {
   const w = career.wins || 0;
-  return w < BEGINNER_WINS ? `${w} of ${BEGINNER_WINS} wins to Rookie` : `Win 2 in a row for Rookie`;
+  return `${Math.min(w, BEGINNER_WINS)} of ${BEGINNER_WINS} wins to Rookie`;
 }
 function renderSeasonBadge() {
   if (isBeginner()) { $("seasonBtn").innerHTML = `🌱 <b>Beginner</b> · ${beginnerHTML()}`; return; }
@@ -515,7 +516,7 @@ function openSeason(tab) {
       <div class="muted">${up ? `Top ${up} move up` : "The top title"}${down ? ` · bottom ${down} move down` : ""}. ${where}</div>`;
   }
   const head = `<div class="big">${TITLE_ICONS[s.title]} ${TITLES[s.title]} · <i class="coin" style="width:20px;height:20px;vertical-align:-3px"></i> ${short(s.points)} won</div><div class="muted">${days} day${days > 1 ? "s" : ""} left this season.</div>`;
-  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Win ${BEGINNER_WINS} matches, the last two in a row, to become a <b>Rookie</b> and start climbing the season titles.</div>`;
+  const learner = `<div class="lifebig">🌱</div><h2>You're a Beginner</h2><div class="muted center">${beginnerHTML()}. Win ${BEGINNER_WINS} matches to become a <b>Rookie</b> and start climbing the season titles.</div>`;
   const body = isBeginner() && rankTab !== "gc" ? learner : rankTab === "group" ? head + group
     : rankTab === "ladder" ? `${head}<div class="muted infotext">Your season score is the coins you win from matches this month. Each season is a calendar month, and every title is a league split into groups of up to 100. The higher the title, the harder it is to move up. As many players drop into each title as move up out of it, so groups stay full. Play at least ${MIN_MATCHES_TO_PROMOTE} matches to be promoted. The top 20 in each group win a can (Platinum for 1st, Gold for 2nd, Silver for 3rd, Picnic White for the rest, one better for every title above Rookie), and each title adds 5% more cards to every can you open.</div><div class="ladder">${rows}</div>`
     : `<div class="muted">The worldwide Game Center leaderboards.</div>

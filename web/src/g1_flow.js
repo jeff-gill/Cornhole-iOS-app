@@ -231,9 +231,9 @@ const homeDate = () => { if (typeof career === "object" && career && career.tz =
 const nativeBridge = (() => { try { return window.webkit && window.webkit.messageHandlers; } catch (e) { return null; } })();
 function postNative(name, body) { try { if (nativeBridge && nativeBridge[name]) nativeBridge[name].postMessage(body); } catch (e) { /* not in the app */ } }
 const haptic = kind => { if (career.haptics !== false) postNative("haptic", kind); };
-// Beginner: every new player starts here. Win BEGINNER_WINS matches, the last two in a row, to become a Rookie. Until
+// Beginner: every new player starts here. Win BEGINNER_WINS matches to become a Rookie. Until
 // then Bags & Boards stays locked, every can you win is a Picnic White, and there's no season ladder yet.
-const BEGINNER_WINS = 5;
+const BEGINNER_WINS = 3;
 const isBeginner = () => career.graduated === false;
 let career = fresh();
 function careerFrom(raw) {
@@ -842,7 +842,7 @@ function finishMatch() {
   if (!won && clockNow() - (career.roughAt || 0) >= 7 * 86400000 && (career.roughLosses >= 10 || career.recent.length >= 10 && career.recent.filter(x => !x).length >= 8)) career.roughOffer = S.venue;
   const newly = updateUnlocks();
   save();
-  if (isBeginner() && won && career.wins >= BEGINNER_WINS && career.winStreak >= 2) { career.graduated = true; career.justGraduated = true; save(); joinSeason(); }
+  if (isBeginner() && won && career.wins >= BEGINNER_WINS) { career.graduated = true; career.justGraduated = true; save(); joinSeason(); }
   if (!isBeginner()) addSeasonPoints(won ? coins : 0); // the season score: coins won from matches this month
   S.result = { won, starDelta: courtStars(S.venue) - before, coins, newly: newly.map(x => x.name), can, coolerFull, holes, season: won ? coins : 0 };
   postScores();

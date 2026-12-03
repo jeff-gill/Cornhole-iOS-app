@@ -316,14 +316,18 @@ function ui() {
 // First career match only: one step at a time, following what the player is doing.
 function coachText() {
   if (S.kind !== "career" || career.tutorialDone || isCPU(S.player)) return "";
-  if (S.phase === "aiming" && !S.end) return "👆 <b>Tap the board</b> where you want your bag to finish.";
-  if (S.phase === "aiming" && !S.tut.dragged) return "👉 <b>Drag the yellow ring</b> to pick where it lands first. Close to the green spot sticks, farther back slides.";
-  if (S.phase === "aiming") return "👇 Happy with it? <b>Tap THROW.</b>";
+  const skip = `<button id="coachSkip" class="coachskip">Skip tutorial</button>`; // (only while aiming: during the pull a tap would start a throw)
+  if (S.phase === "aiming" && !S.end) return "👆 <b>Tap the board</b> where you want your bag to finish." + skip;
+  if (S.phase === "aiming" && !S.tut.dragged) return "👉 <b>Drag the yellow ring</b> to pick where it lands first. Close to the green spot sticks, farther back slides." + skip;
+  if (S.phase === "aiming") return "👇 Happy with it? <b>Tap THROW.</b>" + skip;
   if (S.phase === "throw" && !S.pull.active) return "⬇️ <b>Pull down anywhere</b> and watch the ring fill.";
   if (S.phase === "throw") return "Let go when the ring is in the <b>gold</b> and the <b>arrow points straight</b>. Red is OVERDRIVE!";
   if (S.phase === "flight" && S.tut.thrown) return "🌬️ The <b>wind</b> (top left) pushes your bag. Aim a little into it next time.";
   return "";
 }
+// "Skip tutorial" on the coach bubble: no more hints (and the turn clock runs from the next turn, as in any match).
+$("coach").addEventListener("pointerdown", e => { if (e.target.closest("#coachSkip")) e.stopPropagation(); });
+$("coach").addEventListener("click", e => { if (!e.target.closest("#coachSkip")) return; career.tutorialDone = true; save(); sfx.tick(); ui(); });
 function renderCoach() {
   const el = $("coach"), text = coachText();
   el.hidden = !text;
@@ -332,6 +336,9 @@ function renderCoach() {
   $("swipeHint").hidden = !(S.phase === "throw" && !S.pull.active && !isCPU(S.player)); // a finger showing the pull-down, until they start pulling
   if (text && el.innerHTML !== text) el.innerHTML = text;
   if (text) $("hint").hidden = true;
+  // at the bottom, sit above the corner IN | ON tables and bag rows (not behind them)
+  const bg = $("iobag0"), io = $("io0");
+  el.style.bottom = text && !el.classList.contains("top") && !io.hidden ? (bg.hidden ? parseFloat(getComputedStyle(io).bottom) + io.offsetHeight : parseFloat(bg.style.bottom) + bg.offsetHeight) + 8 + "px" : "";
 }
 // Between innings: a highlight card for the inning just played (inning scores, On | In, the points that counted and the
 // game totals counting up), then the innings played so far with each player's running total.
@@ -665,7 +672,7 @@ for (const b of document.querySelectorAll("#navbar button")) b.onclick = () => {
   if (n === "rank") { openSeason(); return; }
   if (n === "home") showHubPage("home");
   else if (n === "store") { shopMode("store"); shopMsg = ""; shopTab = "store"; renderShop(); $("shop").hidden = false; $("shop").classList.add("noback"); }
-  else if (n === "gear" && isBeginner()) showInfo(`<div class="lifebig">🔒</div><h2>Bags &amp; Boards</h2><div class="muted">Unlocks when you reach <b>Rookie</b>: win ${BEGINNER_WINS} matches, the last two in a row.<br><br>${beginnerHTML()}.</div>`);
+  else if (n === "gear" && isBeginner()) showInfo(`<div class="lifebig">🔒</div><h2>Bags &amp; Boards</h2><div class="muted">Unlocks when you reach <b>Rookie</b>: win ${BEGINNER_WINS} matches.<br><br>${beginnerHTML()}.</div>`);
   else if (n === "gear") { shopMode("gear"); shopTab = "bags"; openShopNews(); $("shop").classList.add("noback"); }
   else if (n === "settings") { openAvatars("settings"); $("avatarSheet").classList.add("noback"); }
 };
