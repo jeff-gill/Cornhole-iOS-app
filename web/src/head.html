@@ -849,20 +849,15 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .ht.big::before { content: none; }
 .hi { border-top: 2px solid rgba(255,255,255,.35); padding-top: 4px; margin-top: 2px; position: relative; }
 .hi { white-space: nowrap; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; } .hi small { flex-basis: 100%; }
-/* The points bubble flies in, bursts over the winner's game score, and the score jumps up as it pops. */
-.hero .vs.burst.left, .hero .vs.burst.right { left: var(--bx); top: var(--by); right: auto; bottom: auto; pointer-events: none;
-  animation: bagtoss .7s .25s cubic-bezier(.35,.1,.55,1) backwards, thudsq .3s .95s ease-out, vsburst .45s 3.95s ease-in forwards; }
-/* tossed up from below the tile in an arc, spinning, and dropped onto the score */
-@keyframes bagtoss { from { transform: translate(var(--fx), 150px) rotate(var(--fr)) scale(.55); opacity: 0; } 12% { opacity: 1; }
-  55% { transform: translate(calc(var(--fx) * .35), -70px) rotate(calc(var(--fr) * .3)) scale(1.1); } to { transform: none; } }
+/* The points bag: tossed onto the winner's score, sits, then bursts as the score jumps up. Placed and animated from
+   script (g4_ui.js renderInningBody), so it runs the same in every browser. */
+.hero .vs.burst.left, .hero .vs.burst.right { right: auto; bottom: auto; pointer-events: none; animation: none; }
 .hero .vs.bagvs { width: 64px; height: 64px; background: none; border: 0; border-radius: 0; box-shadow: none; display: block; }
 .hero .vs.bagvs canvas { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 3px solid #fff; border-radius: 12px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
 .hero .vs.bagvs .flipin { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; color: #fff;
   text-shadow: 0 0 3px #000, 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; }
-@keyframes vsburst { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
-.hero .spark { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--c); pointer-events: none;
-  animation: spark .6s ease-out forwards; }
-@keyframes spark { from { transform: none; opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } } .hi .oi { padding: 3px 7px; gap: 4px; }
+.hero .spark { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; pointer-events: none; }
+.hi .oi { padding: 3px 7px; gap: 4px; }
 .hi small { display: block; font-size: 9px; letter-spacing: .12em; opacity: .8; }
 .hi > b { font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1; margin-right: 4px; vertical-align: middle; }
 .hi .oi { margin: 0; vertical-align: middle; }

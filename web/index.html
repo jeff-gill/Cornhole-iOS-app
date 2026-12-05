@@ -857,20 +857,15 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
 .ht.big::before { content: none; }
 .hi { border-top: 2px solid rgba(255,255,255,.35); padding-top: 4px; margin-top: 2px; position: relative; }
 .hi { white-space: nowrap; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; } .hi small { flex-basis: 100%; }
-/* The points bubble flies in, bursts over the winner's game score, and the score jumps up as it pops. */
-.hero .vs.burst.left, .hero .vs.burst.right { left: var(--bx); top: var(--by); right: auto; bottom: auto; pointer-events: none;
-  animation: bagtoss .7s .25s cubic-bezier(.35,.1,.55,1) backwards, thudsq .3s .95s ease-out, vsburst .45s 3.95s ease-in forwards; }
-/* tossed up from below the tile in an arc, spinning, and dropped onto the score */
-@keyframes bagtoss { from { transform: translate(var(--fx), 150px) rotate(var(--fr)) scale(.55); opacity: 0; } 12% { opacity: 1; }
-  55% { transform: translate(calc(var(--fx) * .35), -70px) rotate(calc(var(--fr) * .3)) scale(1.1); } to { transform: none; } }
+/* The points bag: tossed onto the winner's score, sits, then bursts as the score jumps up. Placed and animated from
+   script (g4_ui.js renderInningBody), so it runs the same in every browser. */
+.hero .vs.burst.left, .hero .vs.burst.right { right: auto; bottom: auto; pointer-events: none; animation: none; }
 .hero .vs.bagvs { width: 64px; height: 64px; background: none; border: 0; border-radius: 0; box-shadow: none; display: block; }
 .hero .vs.bagvs canvas { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 3px solid #fff; border-radius: 12px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
 .hero .vs.bagvs .flipin { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; color: #fff;
   text-shadow: 0 0 3px #000, 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; }
-@keyframes vsburst { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
-.hero .spark { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--c); pointer-events: none;
-  animation: spark .6s ease-out forwards; }
-@keyframes spark { from { transform: none; opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } } .hi .oi { padding: 3px 7px; gap: 4px; }
+.hero .spark { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; pointer-events: none; }
+.hi .oi { padding: 3px 7px; gap: 4px; }
 .hi small { display: block; font-size: 9px; letter-spacing: .12em; opacity: .8; }
 .hi > b { font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1; margin-right: 4px; vertical-align: middle; }
 .hi .oi { margin: 0; vertical-align: middle; }
@@ -3611,7 +3606,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796340992`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796442932`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5125,7 +5120,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796340992`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796442932`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5136,7 +5131,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796340992`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796442932`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -7432,7 +7427,7 @@ function renderProfile() {
       <button class="btn ghost" id="setHelp" style="width:100%;margin-top:12px;font-size:17px;padding:12px">❓ How to Play &amp; Rules</button>
       <button class="btn ghost" id="setTour" style="width:100%;margin-top:8px;font-size:17px;padding:12px">🧭 Clubhouse tour</button>
       <div class="row" style="justify-content:center;gap:4px 18px;flex-wrap:wrap;margin-top:12px;font-size:14px"><button class="linkbtn" id="setPrivacy">Privacy Policy</button><button class="linkbtn" id="setTerms">Terms of Service</button></div>
-      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 32</div>
+      <div class="studioline">Cornhole Throwdown · by LawnChair Games</div><div class="studioline">Build 33</div>
       <button class="linkbtn" id="setReset" style="display:block;margin:14px auto 0;font-size:13px;color:#ff8a7a">Start over (erase my progress)</button>
       ${window.__debugBuild || !nativeBridge ? `<button class="btn ghost" id="setTestWins" style="margin-top:10px">🧪 Test: +5 wins</button><button class="btn ghost" id="setTestNew" style="margin-top:8px">🧪 Test: unlock 3 new items</button>` : ""}`;
     if ($("setTestNew")) $("setTestNew").onclick = () => { // (Xcode builds and the browser preview only: try out the NEW! badges)
@@ -9135,11 +9130,24 @@ function renderInningBody(body, sheet) {
     // over the winner's game score, measured once the card is on screen (layout positions: the tiles are still flipping in)
     const place = () => {
       const cx = tile.offsetLeft + num.offsetLeft + num.offsetWidth / 2, cy = tile.offsetTop + num.offsetTop + num.offsetHeight / 2;
-      vs.style.setProperty("--bx", cx - vs.offsetWidth / 2 + "px"); vs.style.setProperty("--by", cy - vs.offsetHeight / 2 + "px");
+      vs.style.left = cx - vs.offsetWidth / 2 + "px"; vs.style.top = cy - vs.offsetHeight / 2 + "px";
       return [cx, cy];
     };
-    requestAnimationFrame(place);
-    vs.style.setProperty("--fx", (w ? 130 : -130) + "px"); vs.style.setProperty("--fr", (w ? 200 : -200) + "deg");
+    // Animated with the Web Animations API (plain numbers, no CSS variables in keyframes, which iPhone Safari can skip).
+    // With Reduce Motion on: no toss or burst, just a fade in, the 3-second sit, and a fade out.
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, fx = w ? 130 : -130, fr = w ? 200 : -200;
+    vs.style.opacity = "0";
+    requestAnimationFrame(() => {
+      place(); vs.style.opacity = "";
+      if (calm) { vs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 250, fill: "backwards" }); return; }
+      vs.animate([ // tossed up from below the tile in an arc, spinning, and dropped onto the score
+        { transform: `translate(${fx}px, 150px) rotate(${fr}deg) scale(.55)`, opacity: 0 },
+        { transform: `translate(${fx * .8}px, 60px) rotate(${fr * .8}deg) scale(.7)`, opacity: 1, offset: .15 },
+        { transform: `translate(${fx * .35}px, -70px) rotate(${fr * .3}deg) scale(1.1)`, opacity: 1, offset: .55 },
+        { transform: "translate(0px, 0px) rotate(0deg) scale(1)", opacity: 1 },
+      ], { duration: 700, delay: 250, easing: "cubic-bezier(.35,.1,.55,1)", fill: "backwards" });
+      vs.animate([{ transform: "scale(1.25, .7)" }, { transform: "scale(.9, 1.12)", offset: .45 }, { transform: "scale(1, 1)" }], { duration: 300, delay: BAG_LAND_MS, easing: "ease-out" }); // the landing squash
+    });
     const cv = vs.querySelector("canvas"); if (cv) { // in the player's secondary colour (pattern in the primary), so it stands out on their primary-coloured tile
       const g = (S.gear && S.gear[w]) || bagById(career.bag);
       const alt = g.c2 || (S.colors && S.colors[w] && palHex(S.colors[w].s)) || "#f2f2f2"; // (exclusive bags: the secondary, else white)
@@ -9151,12 +9159,17 @@ function renderInningBody(body, sheet) {
       if (sheet.hidden) return;
       sfx.tick(); haptic("success");
       const [cx, cy] = place();
+      const pop = vs.animate(calm ? [{ opacity: 1 }, { opacity: 0 }]
+        : [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.35)", opacity: 1, offset: .3 }, { transform: "scale(2.1)", opacity: 0 }],
+        { duration: calm ? 300 : 450, easing: "ease-in", fill: "forwards" });
+      pop.onfinish = () => vs.remove(); setTimeout(() => vs.remove(), 1000); // (gone either way)
+      if (calm) return;
       for (let i = 0; i < 14; i++) {
         const sp = document.createElement("i"), a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 45 + Math.random() * 35;
-        sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px";
-        sp.style.setProperty("--c", ["#3ee07a", "#ffd23a", "#ffffff"][i % 3]);
-        sp.style.setProperty("--dx", Math.cos(a) * d + "px"); sp.style.setProperty("--dy", Math.sin(a) * d + "px");
-        hero.appendChild(sp); setTimeout(() => sp.remove(), 700);
+        sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px"; sp.style.background = ["#3ee07a", "#ffd23a", "#ffffff"][i % 3];
+        hero.appendChild(sp);
+        sp.animate([{ transform: "translate(0px, 0px) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.3)`, opacity: 0 }], { duration: 600, easing: "ease-out", fill: "forwards" });
+        setTimeout(() => sp.remove(), 700);
       }
     }, BAG_BURST_MS);
   }

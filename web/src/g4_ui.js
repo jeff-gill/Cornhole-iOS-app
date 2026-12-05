@@ -482,11 +482,24 @@ function renderInningBody(body, sheet) {
     // over the winner's game score, measured once the card is on screen (layout positions: the tiles are still flipping in)
     const place = () => {
       const cx = tile.offsetLeft + num.offsetLeft + num.offsetWidth / 2, cy = tile.offsetTop + num.offsetTop + num.offsetHeight / 2;
-      vs.style.setProperty("--bx", cx - vs.offsetWidth / 2 + "px"); vs.style.setProperty("--by", cy - vs.offsetHeight / 2 + "px");
+      vs.style.left = cx - vs.offsetWidth / 2 + "px"; vs.style.top = cy - vs.offsetHeight / 2 + "px";
       return [cx, cy];
     };
-    requestAnimationFrame(place);
-    vs.style.setProperty("--fx", (w ? 130 : -130) + "px"); vs.style.setProperty("--fr", (w ? 200 : -200) + "deg");
+    // Animated with the Web Animations API (plain numbers, no CSS variables in keyframes, which iPhone Safari can skip).
+    // With Reduce Motion on: no toss or burst, just a fade in, the 3-second sit, and a fade out.
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, fx = w ? 130 : -130, fr = w ? 200 : -200;
+    vs.style.opacity = "0";
+    requestAnimationFrame(() => {
+      place(); vs.style.opacity = "";
+      if (calm) { vs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 250, fill: "backwards" }); return; }
+      vs.animate([ // tossed up from below the tile in an arc, spinning, and dropped onto the score
+        { transform: `translate(${fx}px, 150px) rotate(${fr}deg) scale(.55)`, opacity: 0 },
+        { transform: `translate(${fx * .8}px, 60px) rotate(${fr * .8}deg) scale(.7)`, opacity: 1, offset: .15 },
+        { transform: `translate(${fx * .35}px, -70px) rotate(${fr * .3}deg) scale(1.1)`, opacity: 1, offset: .55 },
+        { transform: "translate(0px, 0px) rotate(0deg) scale(1)", opacity: 1 },
+      ], { duration: 700, delay: 250, easing: "cubic-bezier(.35,.1,.55,1)", fill: "backwards" });
+      vs.animate([{ transform: "scale(1.25, .7)" }, { transform: "scale(.9, 1.12)", offset: .45 }, { transform: "scale(1, 1)" }], { duration: 300, delay: BAG_LAND_MS, easing: "ease-out" }); // the landing squash
+    });
     const cv = vs.querySelector("canvas"); if (cv) { // in the player's secondary colour (pattern in the primary), so it stands out on their primary-coloured tile
       const g = (S.gear && S.gear[w]) || bagById(career.bag);
       const alt = g.c2 || (S.colors && S.colors[w] && palHex(S.colors[w].s)) || "#f2f2f2"; // (exclusive bags: the secondary, else white)
@@ -498,12 +511,17 @@ function renderInningBody(body, sheet) {
       if (sheet.hidden) return;
       sfx.tick(); haptic("success");
       const [cx, cy] = place();
+      const pop = vs.animate(calm ? [{ opacity: 1 }, { opacity: 0 }]
+        : [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.35)", opacity: 1, offset: .3 }, { transform: "scale(2.1)", opacity: 0 }],
+        { duration: calm ? 300 : 450, easing: "ease-in", fill: "forwards" });
+      pop.onfinish = () => vs.remove(); setTimeout(() => vs.remove(), 1000); // (gone either way)
+      if (calm) return;
       for (let i = 0; i < 14; i++) {
         const sp = document.createElement("i"), a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 45 + Math.random() * 35;
-        sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px";
-        sp.style.setProperty("--c", ["#3ee07a", "#ffd23a", "#ffffff"][i % 3]);
-        sp.style.setProperty("--dx", Math.cos(a) * d + "px"); sp.style.setProperty("--dy", Math.sin(a) * d + "px");
-        hero.appendChild(sp); setTimeout(() => sp.remove(), 700);
+        sp.className = "spark"; sp.style.left = cx + "px"; sp.style.top = cy + "px"; sp.style.background = ["#3ee07a", "#ffd23a", "#ffffff"][i % 3];
+        hero.appendChild(sp);
+        sp.animate([{ transform: "translate(0px, 0px) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.3)`, opacity: 0 }], { duration: 600, easing: "ease-out", fill: "forwards" });
+        setTimeout(() => sp.remove(), 700);
       }
     }, BAG_BURST_MS);
   }
