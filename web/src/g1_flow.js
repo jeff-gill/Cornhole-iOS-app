@@ -645,6 +645,7 @@ function beginTurn() {
   else {
     const s = S.saved[S.player]; S.end = s ? s[0] : null; S.landD = s ? s[1] : null; S.landPhi = s ? s[2] : 0; S.stick = !!(s && s[3]);
     S.phase = "aiming"; refreshPlan();
+    if (S.kind === "career" && !career.tutorialDone && !S.tut.shown) { S.tut.shown = true; setTimeout(showThrowTutorial, 900); } // the first turn of the coached match
   }
   ui();
 }

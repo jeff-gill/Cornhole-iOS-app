@@ -960,6 +960,9 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
   font-size: 16px; font-weight: 900; line-height: 1.3; padding: 10px 14px; border-radius: 18px; background: rgba(8,46,12,.88); border: 3px solid var(--gold);
   box-shadow: 0 5px 0 rgba(0,0,0,.3); animation: coachbob 1.6s ease-in-out infinite; }
 #coach b { color: var(--gold); }
+.tutstep { display: flex; align-items: flex-start; gap: 10px; text-align: left; margin: 10px 0; font-size: 15px; line-height: 1.3; }
+.tutstep > i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #3a2600; display: grid; place-items: center; font: 900 15px/1 Nunito, system-ui, sans-serif; font-style: normal; }
+.tutstep .ti { flex: none; font-size: 22px; line-height: 26px; }
 #coach .coachskip { pointer-events: auto; display: block; margin: 6px auto 0; padding: 4px 10px; background: none; border: 0; color: var(--ink-dim); font: 800 13px/1.2 Nunito, system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
 #coach.top { bottom: auto; top: 64px; width: min(70%, 360px); font-size: 14px; }
 @keyframes coachbob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }

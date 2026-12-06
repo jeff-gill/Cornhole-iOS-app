@@ -674,6 +674,7 @@ const TOUR = [
   ["#seasonBtn", "Your rank", "Your title and the coins you've won this month. Tap it to see your group and the promotion line."],
   ["#dailyBtn", "Daily Drop", "A free prize every 4 hours (up to 2 wait): coins, caps, cards, sometimes a can."],
   ["#bbBtn", "Bullseye Bags", "One free throw a day at a giant bullseye. The closer to the hole, the better the prize."],
+  ["#chBtn", "Daily Challenges", "Three new challenges every day, like sinking cornholes or winning a match. Each one pays coins and bottle caps, and finishing all three adds a bonus can."],
   ["#cooler", "Prize Cooler", "Cans you win go here, 4 at most. Tap one to unlock it, and several can unlock at once. Here are two to try: the first is <b>ready</b>, so tap it to open. The second is opening, and we've given you <b>bottle caps</b> to open it right now."],
   ["#throwBagsBtn", "Throw bags", "Pick a court and find an opponent. Practice, free, is the first card."],
   ["#navbar", "Menu", "Settings (with How to Play), your bags and boards, home, the rankings and the Store are always down here."],
@@ -699,6 +700,16 @@ function endTour() {
   tourAllSet(card);
 }
 function tourAllSet(card) {
+  // No team colors yet: offer to pick them now (they're random each match until you do).
+  if (!career.colors && !card.dataset.colorsAsked) {
+    card.dataset.colorsAsked = "1";
+    card.innerHTML = `<h3>🎨 Pick your team colors?</h3><p>Choose a <b>primary</b> color for your bags and a <b>secondary</b> for your boards. Until you do, you get a random pair each match. You can change them any time from your profile.</p>
+      <div class="row" style="gap:10px;justify-content:space-between"><button class="btn ghost" id="colLater">LATER</button><button class="btn green" id="colPick">PICK COLORS</button></div>`;
+    $("colLater").onclick = () => tourAllSet(card);
+    $("colPick").onclick = () => { $("tour").hidden = true; delete card.dataset.colorsAsked; openAvatars("colours"); };
+    return;
+  }
+  delete card.dataset.colorsAsked;
   card.innerHTML = `<h3>You're all set!</h3><p>You can find <b>How to Play & Rules</b> and this tour any time in <b>Settings</b>, at the bottom right.</p><button class="btn green" id="tourDone">LET'S PLAY</button>`;
   $("tourDone").onclick = () => { $("tour").hidden = true; };
 }

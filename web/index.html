@@ -968,6 +968,9 @@ body.inhub #shop .row .pill { display: none; } /* (the top bar shows your coins 
   font-size: 16px; font-weight: 900; line-height: 1.3; padding: 10px 14px; border-radius: 18px; background: rgba(8,46,12,.88); border: 3px solid var(--gold);
   box-shadow: 0 5px 0 rgba(0,0,0,.3); animation: coachbob 1.6s ease-in-out infinite; }
 #coach b { color: var(--gold); }
+.tutstep { display: flex; align-items: flex-start; gap: 10px; text-align: left; margin: 10px 0; font-size: 15px; line-height: 1.3; }
+.tutstep > i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #3a2600; display: grid; place-items: center; font: 900 15px/1 Nunito, system-ui, sans-serif; font-style: normal; }
+.tutstep .ti { flex: none; font-size: 22px; line-height: 26px; }
 #coach .coachskip { pointer-events: auto; display: block; margin: 6px auto 0; padding: 4px 10px; background: none; border: 0; color: var(--ink-dim); font: 800 13px/1.2 Nunito, system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
 #coach.top { bottom: auto; top: 64px; width: min(70%, 360px); font-size: 14px; }
 @keyframes coachbob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }
@@ -2347,6 +2350,7 @@ function beginTurn() {
   else {
     const s = S.saved[S.player]; S.end = s ? s[0] : null; S.landD = s ? s[1] : null; S.landPhi = s ? s[2] : 0; S.stick = !!(s && s[3]);
     S.phase = "aiming"; refreshPlan();
+    if (S.kind === "career" && !career.tutorialDone && !S.tut.shown) { S.tut.shown = true; setTimeout(showThrowTutorial, 900); } // the first turn of the coached match
   }
   ui();
 }
@@ -3606,7 +3610,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796442932`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796516217`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5120,7 +5124,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796442932`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796516217`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5131,7 +5135,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796442932`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796516217`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -7807,6 +7811,7 @@ const TOUR = [
   ["#seasonBtn", "Your rank", "Your title and the coins you've won this month. Tap it to see your group and the promotion line."],
   ["#dailyBtn", "Daily Drop", "A free prize every 4 hours (up to 2 wait): coins, caps, cards, sometimes a can."],
   ["#bbBtn", "Bullseye Bags", "One free throw a day at a giant bullseye. The closer to the hole, the better the prize."],
+  ["#chBtn", "Daily Challenges", "Three new challenges every day, like sinking cornholes or winning a match. Each one pays coins and bottle caps, and finishing all three adds a bonus can."],
   ["#cooler", "Prize Cooler", "Cans you win go here, 4 at most. Tap one to unlock it, and several can unlock at once. Here are two to try: the first is <b>ready</b>, so tap it to open. The second is opening, and we've given you <b>bottle caps</b> to open it right now."],
   ["#throwBagsBtn", "Throw bags", "Pick a court and find an opponent. Practice, free, is the first card."],
   ["#navbar", "Menu", "Settings (with How to Play), your bags and boards, home, the rankings and the Store are always down here."],
@@ -7832,6 +7837,16 @@ function endTour() {
   tourAllSet(card);
 }
 function tourAllSet(card) {
+  // No team colors yet: offer to pick them now (they're random each match until you do).
+  if (!career.colors && !card.dataset.colorsAsked) {
+    card.dataset.colorsAsked = "1";
+    card.innerHTML = `<h3>🎨 Pick your team colors?</h3><p>Choose a <b>primary</b> color for your bags and a <b>secondary</b> for your boards. Until you do, you get a random pair each match. You can change them any time from your profile.</p>
+      <div class="row" style="gap:10px;justify-content:space-between"><button class="btn ghost" id="colLater">LATER</button><button class="btn green" id="colPick">PICK COLORS</button></div>`;
+    $("colLater").onclick = () => tourAllSet(card);
+    $("colPick").onclick = () => { $("tour").hidden = true; delete card.dataset.colorsAsked; openAvatars("colours"); };
+    return;
+  }
+  delete card.dataset.colorsAsked;
   card.innerHTML = `<h3>You're all set!</h3><p>You can find <b>How to Play & Rules</b> and this tour any time in <b>Settings</b>, at the bottom right.</p><button class="btn green" id="tourDone">LET'S PLAY</button>`;
   $("tourDone").onclick = () => { $("tour").hidden = true; };
 }
@@ -8972,6 +8987,17 @@ function coachText() {
   if (S.phase === "throw") return "Let go when the ring is in the <b>gold</b> and the <b>arrow points straight</b>. Red is OVERDRIVE!";
   if (S.phase === "flight" && S.tut.thrown) return "🌬️ The <b>wind</b> (top left) pushes your bag. Aim a little into it next time.";
   return "";
+}
+// The first turn of a new player's first match: how a throw works, in three steps, before the step-by-step hints.
+function showThrowTutorial() {
+  if (S.phase !== "aiming" || career.tutorialDone) return;
+  const step = (n, icon, html) => `<div class="tutstep"><i>${n}</i><span class="ti">${icon}</span><div>${html}</div></div>`;
+  showChoice(`<h2>🎯 How to throw</h2>
+    ${step(1, "👆", "<b>Tap the board</b> where you want your bag to end up.")}
+    ${step(2, "🟡", "<b>Drag the yellow ring</b> to choose where it lands first. Short of the spot slides up to it; on the spot sticks.")}
+    ${step(3, "⬇️", "Tap <b>THROW</b>, then <b>pull down</b> anywhere. Let go when the ring is in the <b>gold</b> and the arrow points <b>straight</b>.")}
+    <div class="muted" style="font-size:13px;margin-top:6px">Tips will walk you through your first throw. The 🌬️ wind (top left) pushes your bag, so aim a little into it.</div>`,
+    "LET'S THROW", () => ui(), "SKIP TUTORIAL", () => { career.tutorialDone = true; save(); ui(); });
 }
 // "Skip tutorial" on the coach bubble: no more hints (and the turn clock runs from the next turn, as in any match).
 $("coach").addEventListener("pointerdown", e => { if (e.target.closest("#coachSkip")) e.stopPropagation(); });

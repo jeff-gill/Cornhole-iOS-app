@@ -325,6 +325,17 @@ function coachText() {
   if (S.phase === "flight" && S.tut.thrown) return "🌬️ The <b>wind</b> (top left) pushes your bag. Aim a little into it next time.";
   return "";
 }
+// The first turn of a new player's first match: how a throw works, in three steps, before the step-by-step hints.
+function showThrowTutorial() {
+  if (S.phase !== "aiming" || career.tutorialDone) return;
+  const step = (n, icon, html) => `<div class="tutstep"><i>${n}</i><span class="ti">${icon}</span><div>${html}</div></div>`;
+  showChoice(`<h2>🎯 How to throw</h2>
+    ${step(1, "👆", "<b>Tap the board</b> where you want your bag to end up.")}
+    ${step(2, "🟡", "<b>Drag the yellow ring</b> to choose where it lands first. Short of the spot slides up to it; on the spot sticks.")}
+    ${step(3, "⬇️", "Tap <b>THROW</b>, then <b>pull down</b> anywhere. Let go when the ring is in the <b>gold</b> and the arrow points <b>straight</b>.")}
+    <div class="muted" style="font-size:13px;margin-top:6px">Tips will walk you through your first throw. The 🌬️ wind (top left) pushes your bag, so aim a little into it.</div>`,
+    "LET'S THROW", () => ui(), "SKIP TUTORIAL", () => { career.tutorialDone = true; save(); ui(); });
+}
 // "Skip tutorial" on the coach bubble: no more hints (and the turn clock runs from the next turn, as in any match).
 $("coach").addEventListener("pointerdown", e => { if (e.target.closest("#coachSkip")) e.stopPropagation(); });
 $("coach").addEventListener("click", e => { if (!e.target.closest("#coachSkip")) return; career.tutorialDone = true; save(); sfx.tick(); ui(); });
