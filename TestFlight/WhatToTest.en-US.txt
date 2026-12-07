@@ -1,0 +1,6 @@
+Thanks for testing Cornhole Throwdown! Please play a few full games and let us know:
+- Do throws feel natural and land where you expect?
+- Is scoring correct?
+- Any crashes, freezes, or slow spots?
+- Anything confusing or that you'd change?
+Use the TestFlight feedback button (or take a screenshot) to report issues.
