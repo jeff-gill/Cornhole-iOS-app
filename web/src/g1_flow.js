@@ -369,7 +369,7 @@ const S = {
   result: null, introT: 0, tut: { dragged: false, thrown: false },
 };
 globalThis.S = S; // the engine's what-if simulation reads the board from here
-const isCPU = p => S.kind === "career" && p === 1 && !S.online;
+const isCPU = p => p === 1 && !S.online && (S.kind === "career" || !!(S.kind === "pass" && S.practice && S.practice.cpu)); // (practice against the computer too)
 const isRemote = p => !!S.online && p === 1; // the live opponent's throws arrive over the network
 const canEdit = () => S.phase === "aiming" && !isCPU(S.player) && !isRemote(S.player);
 // Throw clock: career and online turns (not Pass & Play, not the tutorial match) must throw within this many seconds.
@@ -522,6 +522,9 @@ function throwerName(p) {
   const b = S.thrown[p] % 2; // bags 1 and 3 are A, 2 and 4 are B
   return P.names[p === 0 ? (b ? 2 : 0) : (b ? 3 : 1)];
 }
+// Practice against the computer: three skill levels (Beginner plays like the easiest Backyard opponents, Expert like the
+// top courts).
+const PRACTICE_CPU = [{ id: "beginner", label: "Beginner", skill: 0.25, rating: 3 }, { id: "intermediate", label: "Intermediate", skill: 0.13, rating: 2 }, { id: "expert", label: "Expert", skill: 0.06, rating: 1 }];
 function startMatch(kind, vi, online = null, pick = null) {
   bbExit(); // (back to the regular court if Bullseye Bags was last)
   musicScene(null);
@@ -561,6 +564,11 @@ function startMatch(kind, vi, online = null, pick = null) {
     S.opponent = null;
     const P = S.practice, n = P ? P.names : [];
     S.names = !P ? ["Player 1", "Player 2"] : P.players === 1 ? [n[0], "—"] : P.players === 2 ? [n[0], n[1]] : [`${n[0]} & ${n[2]}`, `${n[1]} & ${n[3]}`];
+    if (P && P.cpu) { // practice against the computer, at the skill picked (lower = more accurate)
+      const lvl = PRACTICE_CPU.find(x => x.id === P.cpu) || PRACTICE_CPU[0];
+      S.opponent = { avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id, name: OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)], skill: lvl.skill, style: CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id, rating: lvl.rating, stars: 0 };
+      S.names = [n[0], S.opponent.name];
+    }
     S.gear = [bagById(career.bag), RIVAL_BAGS[0]];
   }
   S.kind = kind; S.venue = vi; S.botRematch = null;
@@ -593,11 +601,11 @@ function startMatch(kind, vi, online = null, pick = null) {
   setTeamColors(); showTeamCoolers(S.teamC); clearBagMeshes(); setHoleHalo(0); setBoardDesign(S.board, S.colors ? S.colors[S.boardMine ? 0 : 1] : null); applyBoardTraits(boardById(S.board)); buildVenue(v.id); newWind(); venueAmbience();
   S.tut = { dragged: false, thrown: false };
   $("hub").hidden = true; document.body.classList.remove("inhub", "looking");
-  showBanner(`${S.kind === "career" && S.leader === 0 ? "You throw" : esc(S.names[S.leader]) + " throws"} first`, S.leader);
+  showBanner(`${(S.kind === "career" || S.opponent) && S.leader === 0 ? "You throw" : esc(S.names[S.leader]) + " throws"} first`, S.leader);
   S.introT = 0;
   if (kind === "career") openBagPick(); else beginTurn();
   const side = SIDES[0] < 0 ? "LEFT" : "RIGHT";
-  setTimeout(() => { if (S.phase !== "hub") showBanner(S.kind === "career" ? `You're in the ${side} box` : `Player 1: ${side} box`, 0); }, 1700);
+  setTimeout(() => { if (S.phase !== "hub") showBanner(S.kind === "career" || S.opponent ? `You're in the ${side} box` : `Player 1: ${side} box`, 0); }, 1700);
 }
 const DEFAULT_SLIDE = 1.5;
 function refreshPlan() {

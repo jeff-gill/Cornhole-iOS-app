@@ -649,16 +649,23 @@ function renderPractice() {
     <div class="label">Names</div>
     <div class="pnames">${slots.map(([lbl, team], i) => `<label><span><i style="background:${COL.p[team]}"></i>${lbl}</span><input data-i="${i}" maxlength="16" value="${esc(P.names[i])}" autocomplete="off" spellcheck="false"></label>`).join("")}</div>
     ${P.players === 4 ? `<div class="muted">Throws go Team 1 A, Team 2 A, Team 1 B, Team 2 B, then repeat.</div>` : ""}
+    ${P.players === 1 ? `<div class="label">Opponent</div>
+    <div class="seg" id="pOpp"><button data-c="" class="${P.cpu ? "" : "on"}">Solo</button><button data-c="cpu" class="${P.cpu ? "on" : ""}">🤖 Computer</button></div>
+    ${P.cpu ? `<div class="label">Skill</div>
+    <div class="seg" id="pSkill">${PRACTICE_CPU.map(x => `<button data-id="${x.id}" class="${P.cpu === x.id ? "on" : ""}">${x.label}</button>`).join("")}</div>` : `<div class="muted">Throw all 4 bags yourself, every inning.</div>`}` : ""}
     <div class="label">Wind</div>
     <div class="windset"><input type="range" id="pWind" min="0" max="20" value="${P.wind ?? 5}" ${P.wind == null ? "disabled" : ""}><button class="btn small" id="pWindMode">${P.wind == null ? "RANDOM" : `${P.wind} MPH`}</button></div>
     <button class="btn green go" id="pStart">START PRACTICE</button>`;
   for (const b of document.querySelectorAll("#pPlayers button")) b.onclick = () => { P.players = +b.dataset.n; save(); renderPractice(); };
+  for (const b of document.querySelectorAll("#pOpp button")) b.onclick = () => { P.cpu = b.dataset.c ? (P.cpuLast || "beginner") : null; save(); renderPractice(); };
+  for (const b of document.querySelectorAll("#pSkill button")) b.onclick = () => { P.cpu = P.cpuLast = b.dataset.id; save(); renderPractice(); };
   for (const inp of document.querySelectorAll(".pnames input")) inp.oninput = () => { P.names[+inp.dataset.i] = inp.value.slice(0, 16); save(); };
   $("pWind").oninput = e => { P.wind = +e.target.value; $("pWindMode").textContent = `${P.wind} MPH`; save(); };
   $("pWindMode").onclick = () => { P.wind = P.wind == null ? 5 : null; save(); renderPractice(); };
   $("pStart").onclick = () => {
     const names = P.names.map((n, i) => (n || "").trim() || ["Player 1", "Player 2", "Player 3", "Player 4"][i]);
-    S.practice = { players: P.players, names, wind: P.wind };
+    const cpu = P.players === 1 && P.cpu ? P.cpu : null; // (one player against the computer plays like a two-player match)
+    S.practice = { players: cpu ? 2 : P.players, names, wind: P.wind, cpu };
     $("practiceSheet").hidden = true; initAudio(); startMatch("pass", vi);
   };
 }

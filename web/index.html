@@ -2074,7 +2074,7 @@ const S = {
   result: null, introT: 0, tut: { dragged: false, thrown: false },
 };
 globalThis.S = S; // the engine's what-if simulation reads the board from here
-const isCPU = p => S.kind === "career" && p === 1 && !S.online;
+const isCPU = p => p === 1 && !S.online && (S.kind === "career" || !!(S.kind === "pass" && S.practice && S.practice.cpu)); // (practice against the computer too)
 const isRemote = p => !!S.online && p === 1; // the live opponent's throws arrive over the network
 const canEdit = () => S.phase === "aiming" && !isCPU(S.player) && !isRemote(S.player);
 // Throw clock: career and online turns (not Pass & Play, not the tutorial match) must throw within this many seconds.
@@ -2227,6 +2227,9 @@ function throwerName(p) {
   const b = S.thrown[p] % 2; // bags 1 and 3 are A, 2 and 4 are B
   return P.names[p === 0 ? (b ? 2 : 0) : (b ? 3 : 1)];
 }
+// Practice against the computer: three skill levels (Beginner plays like the easiest Backyard opponents, Expert like the
+// top courts).
+const PRACTICE_CPU = [{ id: "beginner", label: "Beginner", skill: 0.25, rating: 3 }, { id: "intermediate", label: "Intermediate", skill: 0.13, rating: 2 }, { id: "expert", label: "Expert", skill: 0.06, rating: 1 }];
 function startMatch(kind, vi, online = null, pick = null) {
   bbExit(); // (back to the regular court if Bullseye Bags was last)
   musicScene(null);
@@ -2266,6 +2269,11 @@ function startMatch(kind, vi, online = null, pick = null) {
     S.opponent = null;
     const P = S.practice, n = P ? P.names : [];
     S.names = !P ? ["Player 1", "Player 2"] : P.players === 1 ? [n[0], "—"] : P.players === 2 ? [n[0], n[1]] : [`${n[0]} & ${n[2]}`, `${n[1]} & ${n[3]}`];
+    if (P && P.cpu) { // practice against the computer, at the skill picked (lower = more accurate)
+      const lvl = PRACTICE_CPU.find(x => x.id === P.cpu) || PRACTICE_CPU[0];
+      S.opponent = { avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id, name: OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)], skill: lvl.skill, style: CPU_STYLES[Math.floor(Math.random() * CPU_STYLES.length)].id, rating: lvl.rating, stars: 0 };
+      S.names = [n[0], S.opponent.name];
+    }
     S.gear = [bagById(career.bag), RIVAL_BAGS[0]];
   }
   S.kind = kind; S.venue = vi; S.botRematch = null;
@@ -2298,11 +2306,11 @@ function startMatch(kind, vi, online = null, pick = null) {
   setTeamColors(); showTeamCoolers(S.teamC); clearBagMeshes(); setHoleHalo(0); setBoardDesign(S.board, S.colors ? S.colors[S.boardMine ? 0 : 1] : null); applyBoardTraits(boardById(S.board)); buildVenue(v.id); newWind(); venueAmbience();
   S.tut = { dragged: false, thrown: false };
   $("hub").hidden = true; document.body.classList.remove("inhub", "looking");
-  showBanner(`${S.kind === "career" && S.leader === 0 ? "You throw" : esc(S.names[S.leader]) + " throws"} first`, S.leader);
+  showBanner(`${(S.kind === "career" || S.opponent) && S.leader === 0 ? "You throw" : esc(S.names[S.leader]) + " throws"} first`, S.leader);
   S.introT = 0;
   if (kind === "career") openBagPick(); else beginTurn();
   const side = SIDES[0] < 0 ? "LEFT" : "RIGHT";
-  setTimeout(() => { if (S.phase !== "hub") showBanner(S.kind === "career" ? `You're in the ${side} box` : `Player 1: ${side} box`, 0); }, 1700);
+  setTimeout(() => { if (S.phase !== "hub") showBanner(S.kind === "career" || S.opponent ? `You're in the ${side} box` : `Player 1: ${side} box`, 0); }, 1700);
 }
 const DEFAULT_SLIDE = 1.5;
 function refreshPlan() {
@@ -3610,7 +3618,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796516217`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796999001`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5124,7 +5132,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796516217`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796999001`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5135,7 +5143,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796516217`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796999001`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -7786,16 +7794,23 @@ function renderPractice() {
     <div class="label">Names</div>
     <div class="pnames">${slots.map(([lbl, team], i) => `<label><span><i style="background:${COL.p[team]}"></i>${lbl}</span><input data-i="${i}" maxlength="16" value="${esc(P.names[i])}" autocomplete="off" spellcheck="false"></label>`).join("")}</div>
     ${P.players === 4 ? `<div class="muted">Throws go Team 1 A, Team 2 A, Team 1 B, Team 2 B, then repeat.</div>` : ""}
+    ${P.players === 1 ? `<div class="label">Opponent</div>
+    <div class="seg" id="pOpp"><button data-c="" class="${P.cpu ? "" : "on"}">Solo</button><button data-c="cpu" class="${P.cpu ? "on" : ""}">🤖 Computer</button></div>
+    ${P.cpu ? `<div class="label">Skill</div>
+    <div class="seg" id="pSkill">${PRACTICE_CPU.map(x => `<button data-id="${x.id}" class="${P.cpu === x.id ? "on" : ""}">${x.label}</button>`).join("")}</div>` : `<div class="muted">Throw all 4 bags yourself, every inning.</div>`}` : ""}
     <div class="label">Wind</div>
     <div class="windset"><input type="range" id="pWind" min="0" max="20" value="${P.wind ?? 5}" ${P.wind == null ? "disabled" : ""}><button class="btn small" id="pWindMode">${P.wind == null ? "RANDOM" : `${P.wind} MPH`}</button></div>
     <button class="btn green go" id="pStart">START PRACTICE</button>`;
   for (const b of document.querySelectorAll("#pPlayers button")) b.onclick = () => { P.players = +b.dataset.n; save(); renderPractice(); };
+  for (const b of document.querySelectorAll("#pOpp button")) b.onclick = () => { P.cpu = b.dataset.c ? (P.cpuLast || "beginner") : null; save(); renderPractice(); };
+  for (const b of document.querySelectorAll("#pSkill button")) b.onclick = () => { P.cpu = P.cpuLast = b.dataset.id; save(); renderPractice(); };
   for (const inp of document.querySelectorAll(".pnames input")) inp.oninput = () => { P.names[+inp.dataset.i] = inp.value.slice(0, 16); save(); };
   $("pWind").oninput = e => { P.wind = +e.target.value; $("pWindMode").textContent = `${P.wind} MPH`; save(); };
   $("pWindMode").onclick = () => { P.wind = P.wind == null ? 5 : null; save(); renderPractice(); };
   $("pStart").onclick = () => {
     const names = P.names.map((n, i) => (n || "").trim() || ["Player 1", "Player 2", "Player 3", "Player 4"][i]);
-    S.practice = { players: P.players, names, wind: P.wind };
+    const cpu = P.players === 1 && P.cpu ? P.cpu : null; // (one player against the computer plays like a two-player match)
+    S.practice = { players: cpu ? 2 : P.players, names, wind: P.wind, cpu };
     $("practiceSheet").hidden = true; initAudio(); startMatch("pass", vi);
   };
 }
