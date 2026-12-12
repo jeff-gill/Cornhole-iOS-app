@@ -85,6 +85,7 @@ BAGS.push(
   { id: "galaxy", name: "Galaxy", premium: PID("set.galaxy"), acc: 4, ctrl: 4, spin: 4, feel: "neutral", c: "#5b3bd6", pattern: "galaxy" },
   { id: "holeinone", name: "Hole-in-One", premium: "bullseye", acc: 4, ctrl: 4, spin: 3, feel: "neutral", c: "#2fbf71", pattern: "flag" }, // won only on Hole-in-One Sunday (Bullseye Bags)
   { id: "inferno", name: "Inferno", premium: PID("set.inferno"), acc: 4, ctrl: 4, spin: 4, feel: "fast", c: "#ff5a00", pattern: "flame" },
+  { id: "neonbag", name: "Neon Nights", premium: PID("starterpack"), acc: 3, ctrl: 3, spin: 3, feel: "fast", c: "#141433", pattern: "neon" }, // matches the Neon Nights board
 );
 // Store products (prices are placeholders until the App Store reports the real, local ones).
 // A bought can's coins go by its price (not the court), so it's always worth what it costs: 4,000–8,000 coins a dollar.
@@ -96,7 +97,7 @@ const STORE = [
   { id: PID("coins.large"), kind: "coins", coins: 500000, price: "$9.99", title: "Cooler of Coins", icon: "🧊", art: "cooler" },
   { id: PID("coins.huge"), kind: "coins", coins: 2000000, price: "$19.99", title: "Truckload of Coins", icon: "🛻", art: "truck" },
   { id: PID("coins.vault"), kind: "coins", coins: 6000000, price: "$49.99", title: "Vault of Coins", icon: "🏦" },
-  { id: PID("starterpack"), kind: "once", price: "$2.99", title: "Welcome Pack", coins: 25000, caps: 100, can: "gold", grants: ["bag:firecracker", "board:neon"], tag: "WELCOME OFFER", value: "$9.46", off: 68, blurb: "25,000 coins + 100 bottle caps + a Golden Pop can + Firecracker bags + Neon Nights board" },
+  { id: PID("starterpack"), kind: "once", price: "$2.99", title: "Welcome Pack", coins: 25000, caps: 100, can: "gold", grants: ["bag:firecracker", "bag:neonbag", "board:neon"], tag: "WELCOME OFFER", value: "$9.46", off: 68, blurb: "25,000 coins + 100 bottle caps + a Golden Pop can + Firecracker bags + Neon Nights bags and board" },
   { id: PID("set.galaxy"), kind: "once", price: "$4.99", title: "Galaxy Set", grants: ["bag:galaxy", "board:galaxyb", "trail:galaxy"], blurb: "Exclusive Galaxy bags and board, plus the Galaxy trail" },
   { id: PID("set.inferno"), kind: "once", price: "$3.99", title: "Inferno Set", grants: ["bag:inferno", "board:infernob", "trail:fire"], blurb: "Exclusive Inferno bags and board, plus the Fire trail" },
   { id: PID("caps.80"), kind: "caps", caps: 80, price: "$0.99", title: "Handful of Caps" },
@@ -176,7 +177,7 @@ const BOARDS = [
   { id: "midband", name: "Splatter", price: 8000000, paint: "splatter", a: "#1f3a6e", b: "#e8392b" }, // (was Midnight Band)
   { id: "tropic", fixed: true, name: "Tropical", price: 17000000, paint: "waves", a: "#ff2e88", b: "#ffd84a" },
   { id: "stripes", fixed: true, surf: -1, bounce: 0, name: "Stars & Stripes", price: 36000000, paint: "stripes", a: "#c8102e", b: "#ffffff", c: "#1f3a6e" },
-  { id: "goldpro", fixed: true, name: "Gold Pro", price: 80000000, paint: "gold", a: "#151515", b: "#ffd84a" },
+  { id: "goldpro", fixed: true, name: "Gold Pro", price: 80000000, paint: "goldstar", a: "#f2b705", b: "#ffffff" }, // matches the Gold Standard bags
   { id: "neon", fixed: true, name: "Neon Nights", premium: PID("starterpack"), paint: "neon", a: "#0d0d1a", b: "#2ef2ff" },
   { id: "galaxyb", fixed: true, name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
   { id: "infernob", fixed: true, name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
@@ -330,6 +331,11 @@ function updateUnlocks() {
   const newly = [];
   career.stars = VENUES.reduce((t, v) => t + (career.courtStars[v.id] || 0), 0);
   VENUES.forEach((v, i) => { if (i && !career.unlocked.includes(v.id) && courtStars(i - 1) >= VENUES[i - 1].max) { career.unlocked.push(v.id); newly.push(v); } });
+  // a pack bought before something was added to it (the Neon Nights bags in the Welcome Pack): hand over the new part
+  for (const id of career.purchases || []) for (const g of (STORE.find(x => x.id === id) || {}).grants || []) {
+    const [type, key] = g.split(":"), list = type === "bag" ? career.bags : type === "board" ? career.boards : career.trails;
+    if (list && !list.includes(key)) list.push(key);
+  }
   return newly;
 }
 // Deliver a store purchase. Coin packs can be bought again; one-time items (and restores) never pay out twice.

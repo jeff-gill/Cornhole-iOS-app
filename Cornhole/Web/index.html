@@ -152,6 +152,8 @@ body.inhub .score, body.inhub #panel { display: none; }
 .overpot b { font-family: var(--font-display); font-weight: 400; font-size: 22px; color: #fff; font-variant-numeric: tabular-nums; min-width: 1.6em; }
 .overpot.empty { opacity: .45; }
 .hero .hp.paid { animation: tilepaid .5s cubic-bezier(.3,1.6,.5,1); }
+#shopItems .spot { animation: spotglow 1.6s ease-out 2; } /* the pack "IN STORE" sent you to */
+@keyframes spotglow { 0% { box-shadow: 0 0 0 0 rgba(255,201,58,0); } 30% { box-shadow: 0 0 0 4px #ffc93a, 0 0 28px rgba(255,201,58,.9); } 100% { box-shadow: 0 0 0 0 rgba(255,201,58,0); } }
 @keyframes tilepaid { 0% { transform: scale(1); } 45% { transform: scale(1.07); box-shadow: 0 0 26px rgba(255,201,58,.9); } 100% { transform: scale(1); } }
 .mini tr.final td { background: rgba(255,201,58,.12); } .mini tr.final td:first-child { border-radius: 10px 0 0 10px; } .mini tr.final td:last-child { border-radius: 0 10px 10px 0; }
 #potBubble span { font: 900 12px/1 Nunito, system-ui, sans-serif; letter-spacing: .08em; color: var(--ink-dim); }
@@ -1794,6 +1796,7 @@ BAGS.push(
   { id: "galaxy", name: "Galaxy", premium: PID("set.galaxy"), acc: 4, ctrl: 4, spin: 4, feel: "neutral", c: "#5b3bd6", pattern: "galaxy" },
   { id: "holeinone", name: "Hole-in-One", premium: "bullseye", acc: 4, ctrl: 4, spin: 3, feel: "neutral", c: "#2fbf71", pattern: "flag" }, // won only on Hole-in-One Sunday (Bullseye Bags)
   { id: "inferno", name: "Inferno", premium: PID("set.inferno"), acc: 4, ctrl: 4, spin: 4, feel: "fast", c: "#ff5a00", pattern: "flame" },
+  { id: "neonbag", name: "Neon Nights", premium: PID("starterpack"), acc: 3, ctrl: 3, spin: 3, feel: "fast", c: "#141433", pattern: "neon" }, // matches the Neon Nights board
 );
 // Store products (prices are placeholders until the App Store reports the real, local ones).
 // A bought can's coins go by its price (not the court), so it's always worth what it costs: 4,000–8,000 coins a dollar.
@@ -1805,7 +1808,7 @@ const STORE = [
   { id: PID("coins.large"), kind: "coins", coins: 500000, price: "$9.99", title: "Cooler of Coins", icon: "🧊", art: "cooler" },
   { id: PID("coins.huge"), kind: "coins", coins: 2000000, price: "$19.99", title: "Truckload of Coins", icon: "🛻", art: "truck" },
   { id: PID("coins.vault"), kind: "coins", coins: 6000000, price: "$49.99", title: "Vault of Coins", icon: "🏦" },
-  { id: PID("starterpack"), kind: "once", price: "$2.99", title: "Welcome Pack", coins: 25000, caps: 100, can: "gold", grants: ["bag:firecracker", "board:neon"], tag: "WELCOME OFFER", value: "$9.46", off: 68, blurb: "25,000 coins + 100 bottle caps + a Golden Pop can + Firecracker bags + Neon Nights board" },
+  { id: PID("starterpack"), kind: "once", price: "$2.99", title: "Welcome Pack", coins: 25000, caps: 100, can: "gold", grants: ["bag:firecracker", "bag:neonbag", "board:neon"], tag: "WELCOME OFFER", value: "$9.46", off: 68, blurb: "25,000 coins + 100 bottle caps + a Golden Pop can + Firecracker bags + Neon Nights bags and board" },
   { id: PID("set.galaxy"), kind: "once", price: "$4.99", title: "Galaxy Set", grants: ["bag:galaxy", "board:galaxyb", "trail:galaxy"], blurb: "Exclusive Galaxy bags and board, plus the Galaxy trail" },
   { id: PID("set.inferno"), kind: "once", price: "$3.99", title: "Inferno Set", grants: ["bag:inferno", "board:infernob", "trail:fire"], blurb: "Exclusive Inferno bags and board, plus the Fire trail" },
   { id: PID("caps.80"), kind: "caps", caps: 80, price: "$0.99", title: "Handful of Caps" },
@@ -1885,7 +1888,7 @@ const BOARDS = [
   { id: "midband", name: "Splatter", price: 8000000, paint: "splatter", a: "#1f3a6e", b: "#e8392b" }, // (was Midnight Band)
   { id: "tropic", fixed: true, name: "Tropical", price: 17000000, paint: "waves", a: "#ff2e88", b: "#ffd84a" },
   { id: "stripes", fixed: true, surf: -1, bounce: 0, name: "Stars & Stripes", price: 36000000, paint: "stripes", a: "#c8102e", b: "#ffffff", c: "#1f3a6e" },
-  { id: "goldpro", fixed: true, name: "Gold Pro", price: 80000000, paint: "gold", a: "#151515", b: "#ffd84a" },
+  { id: "goldpro", fixed: true, name: "Gold Pro", price: 80000000, paint: "goldstar", a: "#f2b705", b: "#ffffff" }, // matches the Gold Standard bags
   { id: "neon", fixed: true, name: "Neon Nights", premium: PID("starterpack"), paint: "neon", a: "#0d0d1a", b: "#2ef2ff" },
   { id: "galaxyb", fixed: true, name: "Galaxy", premium: PID("set.galaxy"), paint: "galaxy", a: "#140a3a", b: "#b48cff" },
   { id: "infernob", fixed: true, name: "Inferno", premium: PID("set.inferno"), paint: "flames", a: "#1a0a05", b: "#ff7a1a" },
@@ -2039,6 +2042,11 @@ function updateUnlocks() {
   const newly = [];
   career.stars = VENUES.reduce((t, v) => t + (career.courtStars[v.id] || 0), 0);
   VENUES.forEach((v, i) => { if (i && !career.unlocked.includes(v.id) && courtStars(i - 1) >= VENUES[i - 1].max) { career.unlocked.push(v.id); newly.push(v); } });
+  // a pack bought before something was added to it (the Neon Nights bags in the Welcome Pack): hand over the new part
+  for (const id of career.purchases || []) for (const g of (STORE.find(x => x.id === id) || {}).grants || []) {
+    const [type, key] = g.split(":"), list = type === "bag" ? career.bags : type === "board" ? career.boards : career.trails;
+    if (list && !list.includes(key)) list.push(key);
+  }
   return newly;
 }
 // Deliver a store purchase. Coin packs can be bought again; one-time items (and restores) never pay out twice.
@@ -3622,7 +3630,7 @@ function sizedTree(variant, feet) { // a Quaternius model wrapped in a group sca
 function loadBlender(name) {
   const sw = TREE_SWAP[name];
   if (sw) return sizedTree(sw[0][Math.floor(Math.random() * sw[0].length)], sw[1]);
-  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1796999001`).then(g => {
+  if (!blenderCache.has(name)) blenderCache.set(name, gltfLoader.loadAsync(`${BLENDER}${name}.json?v=1797100722`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g.scene;
   }).catch(() => null));
@@ -5136,7 +5144,7 @@ function partyLights(g, n, seed) { // coloured beams sweeping over the crowd
 // ───────────────────────── Stylized art test (Quaternius CC0 packs): nature models and animated people
 const NATURE = "assets/nature/", PEOPLE = "assets/people/", natureCache = new Map(), peopleCache = new Map();
 function loadNature(name) {
-  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1796999001`).then(g => {
+  if (!natureCache.has(name)) natureCache.set(name, gltfLoader.loadAsync(`${NATURE}${name}.json?v=1797100722`).then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
     return g.scene;
   }).catch(() => null));
@@ -5147,7 +5155,7 @@ function plant(g, name, x, z, scale, rot) { // models are in metres; the court i
 }
 const PEOPLE_MODELS = ["male_casual", "male_longsleeve", "male_shirt", "female_casual", "female_tanktop", "female_alternative", "female_dress"];
 function loadPeople(name) {
-  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1796999001`).then(gl => {
+  if (!peopleCache.has(name)) peopleCache.set(name, gltfLoader.loadAsync(`${PEOPLE}${name}.json?v=1797100722`).then(gl => {
     gl.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gl.scene); gl.tall = (bb.max.y - bb.min.y) || 1; gl.base = bb.min.y; return gl; // measured, so any export scale works
   }).catch(() => null));
   return peopleCache.get(name);
@@ -6316,6 +6324,12 @@ function paintBoard(c, w, h, design, colors) {
     c.fillStyle = d.a; c.fillRect(0, 0, w, h);
     const fl = (x, hgt, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - 40, h); c.quadraticCurveTo(x - 60, h - hgt * 0.5, x + (r() - 0.5) * 30, h - hgt); c.quadraticCurveTo(x + 60, h - hgt * 0.5, x + 40, h); c.fill(); };
     for (let k = 0; k < 7; k++) { const x = w * (k + 0.5) / 7, hh = h * (0.35 + r() * 0.25); fl(x, hh, "#c41e0a"); fl(x, hh * 0.75, d.b); fl(x, hh * 0.45, "#ffe24a"); }
+  } else if (d.paint === "goldstar") { // gold leaf with a big white star, like the Gold Standard bags
+    const gg = c.createLinearGradient(0, 0, w, h); gg.addColorStop(0, "#ffe27a"); gg.addColorStop(0.35, d.a); gg.addColorStop(0.65, "#c98f00"); gg.addColorStop(1, "#ffd84a");
+    c.fillStyle = gg; c.fillRect(0, 0, w, h);
+    c.fillStyle = "rgba(255,255,255,.18)"; for (let k = -h; k < w + h; k += 70) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + 26, h); c.lineTo(k + 26 + h * 0.6, 0); c.lineTo(k + h * 0.6, 0); c.fill(); }
+    const cx = w / 2, cy = h * 0.68, R = w * 0.36, rIn = R * 0.43; c.fillStyle = d.b; c.shadowColor = "rgba(120,80,0,.45)"; c.shadowBlur = 10;
+    c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? rIn : R; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); c.shadowBlur = 0;
   } else if (d.paint === "gold") {
     c.fillStyle = d.a; c.fillRect(0, 0, w, h);
     c.strokeStyle = d.b; c.lineWidth = 5; for (let k = -h; k < w + h; k += 90) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + h * 0.5, h * 0.5); c.stroke(); }
@@ -6325,7 +6339,7 @@ function paintBoard(c, w, h, design, colors) {
   // colour the design has right beside the hole), so the hole looks cut cleanly into the board
   if (!(cols && WOOD_PAINTS.includes(d.paint))) { c.globalAlpha = 1; c.fillStyle = holeColor(c, d, cols, hx, hy, s); c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.fill(); } // (wood designs: just the hole in the wood)
   c.restore();
-  if (!["gold", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
+  if (!["gold", "goldstar", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
   // keep the hole area readable on busy designs
   const sh = c.createLinearGradient(0, 0, w * 0.8, h * 0.6);
   sh.addColorStop(0, "rgba(255,255,255,.18)"); sh.addColorStop(0.5, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(0,0,0,.05)");
@@ -6434,6 +6448,11 @@ function paintBag(c, w, h, bag) {
     c.fillStyle = neb; c.fillRect(0, 0, w, h);
     c.fillStyle = "#fff"; for (let k = 0; k < 40; k++) { const r0 = ((k * 97) % 13) / 13; c.globalAlpha = 0.5 + r0 * 0.5; c.beginPath(); c.arc(((k * 53) % 100) / 100 * w, ((k * 31) % 100) / 100 * h, 1 + r0 * 2.2, 0, 7); c.fill(); }
     c.globalAlpha = 1;
+  }
+  else if (bag.pattern === "neon") { // glowing stripes, like the Neon Nights board
+    c.lineWidth = w * 0.06; c.lineCap = "round"; c.shadowBlur = w * 0.1;
+    for (const [col, y] of [["#2ef2ff", 0.22], ["#ff2e88", 0.42], ["#c7f03a", 0.62], ["#2ef2ff", 0.82]]) { c.strokeStyle = col; c.shadowColor = col; c.beginPath(); c.moveTo(-w * 0.05, h * y + h * 0.14); c.lineTo(w * 1.05, h * y - h * 0.14); c.stroke(); }
+    c.shadowBlur = 0;
   }
   else if (bag.pattern === "star") star(w / 2, h / 2, w * 0.3, w * 0.13);
   else if (bag.pattern === "racing") { for (const x of [0.33, 0.57]) c.fillRect(w * x, 0, w * 0.1, h); } // two racing stripes, end to end
@@ -9041,30 +9060,25 @@ function scorecardHTML() {
   if (!h) return "";
   const k = S.history.length - 1, c = ROW_COLORS[k % ROW_COLORS.length];
   const before = [h.totals[0] - (h.winner === 0 ? h.awarded : 0), h.totals[1] - (h.winner === 1 ? h.awarded : 0)];
-  const fin = S.phase === "over";
-  // Between innings: the inning's score big, On | In, then the game TOTAL. At the end of the match: the game score big,
-  // with the last inning under it.
+  // Between innings and at the end of the match alike: the game score big (the points bag lands on it), with the inning
+  // under it.
   const side = p => `<div class="hp ${h.winner === p ? "won" : ""}" style="--pc:${COL.p[p]};--pl:${COL.pl[p]};--pd:${COL.pd[p]}">
       <div class="hn">${esc(S.names[p])}</div>
-      ${fin ? `<div class="ht big" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
-      <div class="hi"><small>LAST INNING</small><b>${h.raw[p]}</b>
-        <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div></div>`
-      : `<div class="hs">${h.raw[p]}</div>
-      <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div>
-      <div class="ht" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>`}
+      <div class="ht big" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
+      <div class="hi"><small>${S.phase === "over" ? "LAST INNING" : "THIS INNING"}</small><b>${h.raw[p]}</b>
+        <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div></div>
     </div>`;
   // The points bubble sits on the bottom inside corner of the winner's tile (it drops in; see head.html).
   const badge = h.winner === null ? `<div class="vs wash">WASH</div>`
     : `<div class="vs bagvs ${h.winner === 0 ? "left" : "right"}"><canvas width="128" height="128"></canvas><span class="flipin">+${h.awarded}</span></div>`; // the winner's own bag, with the points on it
   const over = S.phase === "over", last = S.history.length - 1; // the match is over: list every inning, the last one too
   const rows = (over ? S.history : S.history.slice(0, -1)).map((r, n) => {
-    const cell = p => over ? `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>` // end of match: game score after the inning, then that inning's points · On | In
-      : `<td class="rs" style="color:${COL.pl[p]}"><b>${r.raw[p]}</b><small>${r.on[p]} | ${r.hole[p]}</small></td>`; // between innings: the inning's points, On | In
+    const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>`; // the game score after the inning, then that inning's points · On | In
     const pts = r.winner === null ? `<span class="pts wash">WASH</span>` : `<span class="pts" style="--c:linear-gradient(${COL.pl[r.winner]}, ${COL.p[r.winner]} 55%, ${COL.pd[r.winner]})">${r.winner === 0 ? "◀" : ""}+${r.awarded}${r.winner === 1 ? "▶" : ""}</span>`;
     return `<tr${over && n === last ? ' class="final"' : ""}><td class="no">${r.inning}</td>${cell(0)}<td>${pts}</td>${cell(1)}</tr>`;
   }).reverse().join("");
   return `<div class="hero">${side(0)}${side(1)}${badge}</div>
-    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>${over ? "Score · inning · On | In" : "On | In under each score"}</span></div>
+    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>Score · inning · On | In</span></div>
       <table class="mini"><tbody>${rows}</tbody></table></div>` : ""}`;
 }
 // The game score counts up for whoever scored, as the points bubble bursts over it.
@@ -9643,7 +9657,7 @@ function renderShop() {
       btn.onclick = () => { $("shop").hidden = true; renderBBSheet(); };
     } else if (it.premium && !owned) {
       btn.className = "btn"; btn.textContent = "IN STORE";
-      btn.onclick = () => { shopTab = "store"; renderShop(); };
+      btn.onclick = () => showInStore(it.premium);
     } else {
       btn.className = "btn " + (equipped ? "" : owned ? "blue" : "green");
       const cat = catByKey(shopTab === "bags" ? "bag" : "board"), cost = cardPrice(cat, it), off = cost < it.price;
@@ -9658,6 +9672,13 @@ function renderShop() {
     row.appendChild(btn); list.appendChild(row);
   }
   wireNewBadges();
+}
+// "IN STORE" on an exclusive bag or board: open the Store page at the pack that has it, and make it glow.
+function showInStore(pid) {
+  closePages(); shopMode("store"); shopMsg = ""; shopTab = "store"; renderShop(); $("shop").hidden = false; $("shop").classList.add("noback"); syncNavbar();
+  const el = document.querySelector(`#shopItems [data-setile="${pid}"]`) || (pid === PID("starterpack") ? document.querySelector("#shopItems .storeitem.hero") : null);
+  if (!el) { $("shopItems").scrollTop = 0; return; }
+  requestAnimationFrame(() => { el.scrollIntoView({ block: "center" }); el.classList.remove("spot"); void el.offsetWidth; el.classList.add("spot"); });
 }
 // A NEW! item counts as seen once it's tapped: its badge bursts and goes, and the tab and Bags & Boards counts drop by one.
 function wireNewBadges() {

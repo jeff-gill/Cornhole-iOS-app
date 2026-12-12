@@ -202,6 +202,12 @@ function paintBoard(c, w, h, design, colors) {
     c.fillStyle = d.a; c.fillRect(0, 0, w, h);
     const fl = (x, hgt, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - 40, h); c.quadraticCurveTo(x - 60, h - hgt * 0.5, x + (r() - 0.5) * 30, h - hgt); c.quadraticCurveTo(x + 60, h - hgt * 0.5, x + 40, h); c.fill(); };
     for (let k = 0; k < 7; k++) { const x = w * (k + 0.5) / 7, hh = h * (0.35 + r() * 0.25); fl(x, hh, "#c41e0a"); fl(x, hh * 0.75, d.b); fl(x, hh * 0.45, "#ffe24a"); }
+  } else if (d.paint === "goldstar") { // gold leaf with a big white star, like the Gold Standard bags
+    const gg = c.createLinearGradient(0, 0, w, h); gg.addColorStop(0, "#ffe27a"); gg.addColorStop(0.35, d.a); gg.addColorStop(0.65, "#c98f00"); gg.addColorStop(1, "#ffd84a");
+    c.fillStyle = gg; c.fillRect(0, 0, w, h);
+    c.fillStyle = "rgba(255,255,255,.18)"; for (let k = -h; k < w + h; k += 70) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + 26, h); c.lineTo(k + 26 + h * 0.6, 0); c.lineTo(k + h * 0.6, 0); c.fill(); }
+    const cx = w / 2, cy = h * 0.68, R = w * 0.36, rIn = R * 0.43; c.fillStyle = d.b; c.shadowColor = "rgba(120,80,0,.45)"; c.shadowBlur = 10;
+    c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? rIn : R; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); c.shadowBlur = 0;
   } else if (d.paint === "gold") {
     c.fillStyle = d.a; c.fillRect(0, 0, w, h);
     c.strokeStyle = d.b; c.lineWidth = 5; for (let k = -h; k < w + h; k += 90) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + h * 0.5, h * 0.5); c.stroke(); }
@@ -211,7 +217,7 @@ function paintBoard(c, w, h, design, colors) {
   // colour the design has right beside the hole), so the hole looks cut cleanly into the board
   if (!(cols && WOOD_PAINTS.includes(d.paint))) { c.globalAlpha = 1; c.fillStyle = holeColor(c, d, cols, hx, hy, s); c.beginPath(); c.arc(hx, hy, (HR + 0.1) * s, 0, 7); c.fill(); } // (wood designs: just the hole in the wood)
   c.restore();
-  if (!["gold", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
+  if (!["gold", "goldstar", "neon", "galaxy", "flames"].includes(d.paint)) grain(40, "90,55,20", 0.07);
   // keep the hole area readable on busy designs
   const sh = c.createLinearGradient(0, 0, w * 0.8, h * 0.6);
   sh.addColorStop(0, "rgba(255,255,255,.18)"); sh.addColorStop(0.5, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(0,0,0,.05)");
@@ -320,6 +326,11 @@ function paintBag(c, w, h, bag) {
     c.fillStyle = neb; c.fillRect(0, 0, w, h);
     c.fillStyle = "#fff"; for (let k = 0; k < 40; k++) { const r0 = ((k * 97) % 13) / 13; c.globalAlpha = 0.5 + r0 * 0.5; c.beginPath(); c.arc(((k * 53) % 100) / 100 * w, ((k * 31) % 100) / 100 * h, 1 + r0 * 2.2, 0, 7); c.fill(); }
     c.globalAlpha = 1;
+  }
+  else if (bag.pattern === "neon") { // glowing stripes, like the Neon Nights board
+    c.lineWidth = w * 0.06; c.lineCap = "round"; c.shadowBlur = w * 0.1;
+    for (const [col, y] of [["#2ef2ff", 0.22], ["#ff2e88", 0.42], ["#c7f03a", 0.62], ["#2ef2ff", 0.82]]) { c.strokeStyle = col; c.shadowColor = col; c.beginPath(); c.moveTo(-w * 0.05, h * y + h * 0.14); c.lineTo(w * 1.05, h * y - h * 0.14); c.stroke(); }
+    c.shadowBlur = 0;
   }
   else if (bag.pattern === "star") star(w / 2, h / 2, w * 0.3, w * 0.13);
   else if (bag.pattern === "racing") { for (const x of [0.33, 0.57]) c.fillRect(w * x, 0, w * 0.1, h); } // two racing stripes, end to end

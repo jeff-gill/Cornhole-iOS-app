@@ -359,30 +359,25 @@ function scorecardHTML() {
   if (!h) return "";
   const k = S.history.length - 1, c = ROW_COLORS[k % ROW_COLORS.length];
   const before = [h.totals[0] - (h.winner === 0 ? h.awarded : 0), h.totals[1] - (h.winner === 1 ? h.awarded : 0)];
-  const fin = S.phase === "over";
-  // Between innings: the inning's score big, On | In, then the game TOTAL. At the end of the match: the game score big,
-  // with the last inning under it.
+  // Between innings and at the end of the match alike: the game score big (the points bag lands on it), with the inning
+  // under it.
   const side = p => `<div class="hp ${h.winner === p ? "won" : ""}" style="--pc:${COL.p[p]};--pl:${COL.pl[p]};--pd:${COL.pd[p]}">
       <div class="hn">${esc(S.names[p])}</div>
-      ${fin ? `<div class="ht big" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
-      <div class="hi"><small>LAST INNING</small><b>${h.raw[p]}</b>
-        <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div></div>`
-      : `<div class="hs">${h.raw[p]}</div>
-      <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div>
-      <div class="ht" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>`}
+      <div class="ht big" data-from="${before[p]}" data-to="${h.totals[p]}">${before[p]}</div>
+      <div class="hi"><small>${S.phase === "over" ? "LAST INNING" : "THIS INNING"}</small><b>${h.raw[p]}</b>
+        <div class="oi"><span>On <b>${h.on[p]}</b></span><i></i><span>In <b>${h.hole[p]}</b></span></div></div>
     </div>`;
   // The points bubble sits on the bottom inside corner of the winner's tile (it drops in; see head.html).
   const badge = h.winner === null ? `<div class="vs wash">WASH</div>`
     : `<div class="vs bagvs ${h.winner === 0 ? "left" : "right"}"><canvas width="128" height="128"></canvas><span class="flipin">+${h.awarded}</span></div>`; // the winner's own bag, with the points on it
   const over = S.phase === "over", last = S.history.length - 1; // the match is over: list every inning, the last one too
   const rows = (over ? S.history : S.history.slice(0, -1)).map((r, n) => {
-    const cell = p => over ? `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>` // end of match: game score after the inning, then that inning's points · On | In
-      : `<td class="rs" style="color:${COL.pl[p]}"><b>${r.raw[p]}</b><small>${r.on[p]} | ${r.hole[p]}</small></td>`; // between innings: the inning's points, On | In
+    const cell = p => `<td class="rs" style="color:${COL.pl[p]}"><b>${r.totals[p]}</b><small>${r.raw[p]} · ${r.on[p]} | ${r.hole[p]}</small></td>`; // the game score after the inning, then that inning's points · On | In
     const pts = r.winner === null ? `<span class="pts wash">WASH</span>` : `<span class="pts" style="--c:linear-gradient(${COL.pl[r.winner]}, ${COL.p[r.winner]} 55%, ${COL.pd[r.winner]})">${r.winner === 0 ? "◀" : ""}+${r.awarded}${r.winner === 1 ? "▶" : ""}</span>`;
     return `<tr${over && n === last ? ' class="final"' : ""}><td class="no">${r.inning}</td>${cell(0)}<td>${pts}</td>${cell(1)}</tr>`;
   }).reverse().join("");
   return `<div class="hero">${side(0)}${side(1)}${badge}</div>
-    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>${over ? "Score · inning · On | In" : "On | In under each score"}</span></div>
+    ${rows ? `<div class="hist"><div class="histh"><span>${over ? "Innings" : "Earlier innings"}</span><span>Score · inning · On | In</span></div>
       <table class="mini"><tbody>${rows}</tbody></table></div>` : ""}`;
 }
 // The game score counts up for whoever scored, as the points bubble bursts over it.
@@ -961,7 +956,7 @@ function renderShop() {
       btn.onclick = () => { $("shop").hidden = true; renderBBSheet(); };
     } else if (it.premium && !owned) {
       btn.className = "btn"; btn.textContent = "IN STORE";
-      btn.onclick = () => { shopTab = "store"; renderShop(); };
+      btn.onclick = () => showInStore(it.premium);
     } else {
       btn.className = "btn " + (equipped ? "" : owned ? "blue" : "green");
       const cat = catByKey(shopTab === "bags" ? "bag" : "board"), cost = cardPrice(cat, it), off = cost < it.price;
@@ -976,6 +971,13 @@ function renderShop() {
     row.appendChild(btn); list.appendChild(row);
   }
   wireNewBadges();
+}
+// "IN STORE" on an exclusive bag or board: open the Store page at the pack that has it, and make it glow.
+function showInStore(pid) {
+  closePages(); shopMode("store"); shopMsg = ""; shopTab = "store"; renderShop(); $("shop").hidden = false; $("shop").classList.add("noback"); syncNavbar();
+  const el = document.querySelector(`#shopItems [data-setile="${pid}"]`) || (pid === PID("starterpack") ? document.querySelector("#shopItems .storeitem.hero") : null);
+  if (!el) { $("shopItems").scrollTop = 0; return; }
+  requestAnimationFrame(() => { el.scrollIntoView({ block: "center" }); el.classList.remove("spot"); void el.offsetWidth; el.classList.add("spot"); });
 }
 // A NEW! item counts as seen once it's tapped: its badge bursts and goes, and the tab and Bags & Boards counts drop by one.
 function wireNewBadges() {
