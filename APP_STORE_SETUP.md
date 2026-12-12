@@ -97,7 +97,7 @@ and a review screenshot (a screenshot of the Store page is fine; the same one wo
 | `com.lawnchairgames.cornhole.tip.20` | Consumable | $19.99 | Tip: Backyard BBQ |
 | `com.lawnchairgames.cornhole.tip.50` | Consumable | $49.99 | Tip: New Set of Boards |
 | `com.lawnchairgames.cornhole.tip.100` | Consumable | $99.99 | Tip: Championship Trophy |
-| `com.lawnchairgames.cornhole.starterpack` | Non-Consumable | $2.99 | Welcome Pack |
+| `com.lawnchairgames.cornhole.starterpack` | Non-Consumable | $2.99 | Welcome Pack (25,000 coins, 100 caps, Golden Pop can, Firecracker bags, Neon Nights bags and board) |
 | `com.lawnchairgames.cornhole.set.galaxy` | Non-Consumable | $4.99 | Galaxy Set |
 | `com.lawnchairgames.cornhole.set.inferno` | Non-Consumable | $3.99 | Inferno Set |
 | `com.lawnchairgames.cornhole.trails` | Non-Consumable | $2.99 | Trail Pack |
